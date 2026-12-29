@@ -8,7 +8,6 @@
   function show(error=''){
     required=true
     whenReady(()=>{
-      const font=document.getElementById('noavaFontStyles');if(font)font.media='all';
       document.querySelector('.app').inert=true
       let screen=document.getElementById('accountScreen');if(!screen){screen=node('section','account-screen');screen.id='accountScreen';screen.dir='rtl';screen.setAttribute('aria-label','ورود به حساب');document.body.append(screen)}
       screen.replaceChildren();const card=node('div','account-card'),brand=node('div','account-brand','NOAVA — آوای نو'),heading=node('h1','',mode==='register'?'حساب خودت را بساز':'به فضای خودت وارد شو'),hint=node('p','','تقویم، برنامه‌ها و اطلاعاتت را در حساب شخصی خود نگه دار.');card.append(brand,heading,hint)

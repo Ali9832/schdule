@@ -24,6 +24,7 @@ try{
    const task=await ev(`apiFetch('/api/tasks').then(rows=>rows.find(t=>t.title===${JSON.stringify(title)}))`);assert.ok(task);await ev(`apiFetch('/api/tasks/${task.id}',{method:'DELETE'})`);
   }
   await ev('AppOverlays.closeAll();goPage("workspace")');await until('!V111_PAGE.loading')
+  await ev('document.querySelector("#nvFilters[aria-expanded=false]")?.click()')
   const controls=await ev('[...document.querySelectorAll(".v11-filter-row>input,.v11-filter-row>select")].map(n=>({id:n.id,width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height}))')
   for(const control of controls){assert.ok(control.width>=120,JSON.stringify({width,control}));assert.ok(control.height>=44,JSON.stringify(control))}
   assert.deepEqual(await bounds('.v11-filter-row'),[])

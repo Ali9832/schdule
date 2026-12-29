@@ -14,7 +14,7 @@
   window.openGenericAdd=async function(type='general',...args){
     const owner=++generation;
     if(type!=='habit'){restore();return open.call(this,type,...args);}
-    try{const habits=await apiFetch('/api/habits');if(owner!==generation)return;const page=document.querySelector('.page:not(.hidden)')?.id,preset=args[1]||({reading:'reading',sports:'exercise',spiritual:'spiritual'}[page])||'general';prepare({routine_type:preset},habits);return open.call(this,type,...args);}
+    try{const habits=await apiFetch('/api/habits?metadata=1');if(owner!==generation)return;const page=document.querySelector('.page:not(.hidden)')?.id,preset=args[1]||({reading:'reading',sports:'exercise',spiritual:'spiritual'}[page])||'general';prepare({routine_type:preset},habits);return open.call(this,type,...args);}
     catch(error){if(owner===generation)showToast('فرم روتین باز نشد',error.message);}
   };
   for(const name of ['baseEditTask','baseEditModule']){const edit=window[name];window[name]=function(...args){generation++;if(name==='baseEditTask'||args[0]!=='habit')restore();return edit.apply(this,args);};}

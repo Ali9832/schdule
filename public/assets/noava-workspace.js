@@ -84,19 +84,15 @@
       async function batchAction(type){
         if(busy||!selected.size)return;const items=[...selected.values()];
         if(type==='delete'&&!confirm(`${toFaNum(items.length)} مورد انتخاب‌شده حذف شود؟ موارد بدون تیک تغییر نمی‌کنند.`))return;
-        setBusy(true);error.textContent='';const failures=[];let succeeded=0;
+        setBusy(true);error.textContent='';progress.textContent=`در حال اعمال گروهی روی ${toFaNum(items.length)} مورد…`;
         try{
-          // Keep writes ordered: separate recurring occurrences may share one stored series.
-          for(let i=0;i<items.length;i++){
-            progress.textContent=`در حال بررسی ${toFaNum(i+1)} از ${toFaNum(items.length)} مورد…`;
-            try{await writeItem(items[i],type);removeItem(items[i]);succeeded++;}
-            catch(failure){failures.push({title:items[i].title,message:failure.message});}
-            syncSelection();
-          }
-          progress.textContent=`${toFaNum(succeeded)} مورد اعمال شد${failures.length?' · '+toFaNum(failures.length)+' مورد ناموفق':''}.`;
-          if(failures.length)error.textContent='موارد ناموفق در فهرست و در حالت انتخاب‌شده باقی ماندند: '+failures.slice(0,3).map(f=>f.title+': '+f.message).join('؛ ');
-          if(succeeded){window.NovaFastUI?.scheduleVisibleRefresh();showToast('عملیات گروهی ثبت شد',progress.textContent);}finishReview();
-        }finally{setBusy(false);}
+          const result=await apiFetch('/api/calendar/batch',{method:'POST',body:JSON.stringify({action:type,items:items.map(({source,id,occurrence_date})=>({source,id,occurrence_date:occurrence_date||null}))})});
+          // The server confirms the whole transaction before any row leaves the review.
+          for(const item of items)removeItem(item);
+          progress.textContent=`${toFaNum(result.applied_count)} مورد با هم اعمال شد.`;
+          window.NovaFastUI?.scheduleVisibleRefresh();showToast('عملیات گروهی ثبت شد',progress.textContent);finishReview();
+        }catch(failure){progress.textContent='';error.textContent='عملیات گروهی تأیید نشد؛ موارد انتخاب‌شده برای تلاش دوباره حفظ شدند. '+failure.message;}
+        finally{setBusy(false);}
       }
       for(const item of result.entries){const row=node('article',null,'overdue-row'),label=node('label'),choose=node('input');choose.type='checkbox';choose.checked=true;choose.setAttribute('aria-label','انتخاب برای عملیات گروهی یا انتقال به امروز: '+item.title);selected.set(item.key,item);rows.set(item.key,{row,item});choose.onchange=()=>{if(busy)return;if(choose.checked)selected.set(item.key,item);else selected.delete(item.key);syncSelection();};const caption=node('span',item.title);caption.append(node('small',faDateLabel(item.date)));label.append(choose,caption);const missed=button('انجام نشد',()=>action(row,item,'not_done'));missed.dataset.overdueAction='not_done';row.append(label,button('✓ انجام شد',()=>action(row,item,'done')),missed,button('حذف',()=>action(row,item,'delete')));list.append(row);}
       const move=button('تأیید و انتقال انتخاب‌شده‌ها به امروز',async()=>{

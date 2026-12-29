@@ -4,15 +4,21 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link rel="preload" href="/fonts/b-titr-bold.woff2" as="font" type="font/woff2" crossorigin/>
+<link rel="preload" href="/fonts/vazirmatn-v33.003-variable.woff2" as="font" type="font/woff2" crossorigin/>
+<link id="noavaFontStyles" rel="stylesheet" href="/assets/fonts.css"/>
+<style>html.noava-font-loading body{visibility:hidden}html.noava-font-loading::before{content:'';position:fixed;left:calc(50% - 14px);top:25vh;width:28px;height:28px;border:3px solid #d9e9e1;border-top-color:#147c50;border-radius:50%;animation:noava-font-spin .8s linear infinite}@keyframes noava-font-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){html.noava-font-loading::before{animation:none}}</style>
+<script>
+if(document.fonts){document.documentElement.classList.add('noava-font-loading');Promise.allSettled([document.fonts.load('16px "B Titr"'),document.fonts.load('14px Vazirmatn')]).catch(()=>{}).finally(()=>document.documentElement.classList.remove('noava-font-loading'));}
+</script>
 <script src="/assets/date-context.js"></script>
 <link rel="stylesheet" href="/assets/auth.css"/>
 <script src="/assets/auth.js"></script>
 <link href="/manifest.webmanifest" rel="manifest"/>
 <meta content="#06284a" name="theme-color"/>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
-<!-- نوا • فضای شخصی Production Release -->
+<!-- نووا • فضای شخصی Production Release -->
 <title>NOAVA — آوای نو</title>
-<link id="noavaFontStyles" rel="stylesheet" href="/assets/fonts.css" media="print"/>
 <style>
 :root{
   --navy:#171b33;
@@ -895,30 +901,23 @@ body.theme-dark #novaControlCenterGrid .module-card{background:#171c2d!important
 <div class="app">
 <aside class="sidebar" id="mainSidebar">
 <div class="brand"><div class="brand-mark">N</div><div><strong>NOAVA</strong><small>آوای نو</small></div><button type="button" class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()" title="جمع کردن منو" aria-label="جمع کردن منو" aria-controls="mainSidebar" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M9 4v16M9 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9"/><path class="sidebar-chevron" d="m13 8 4 4-4 4"/></svg></button></div>
-<details class="nav-group calendar-nav-group" data-nav-group="calendar"><summary class="calendar-primary-nav" title="تقویم جامع"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-group-title">تقویم جامع</span></summary><div class="nav-group-items">
-<button class="nav-item active" data-page="calendar"><span class="nav-icon">▦</span>نمای کلی</button>
-<button class="nav-item" data-page="workspace"><span class="nav-icon">☷</span>فهرست کارها<span class="nav-badge" data-nav-count="v11TaskBadge">—</span></button>
-<button class="nav-item" data-page="schedule"><span class="nav-icon">▤</span>تقویم / خط زمانی</button>
-</div></details>
-<details class="nav-group" data-nav-group="daily"><summary title="اجرای روز"><span class="nav-icon" aria-hidden="true">☀</span><span class="nav-group-title">اجرای روز</span></summary><div class="nav-group-items">
-<button class="nav-item" data-page="dashboard"><span class="nav-icon">◫</span>مرکز فرمان</button>
-
+<div class="nav-caption">برنامه‌ریزی</div>
+<button class="nav-item active" data-page="calendar"><span class="nav-icon">▦</span>تقویم</button>
 <button class="nav-item" data-page="today"><span class="nav-icon">◎</span>امروز</button>
-
-<details class="nav-group" data-nav-group="tasks"><summary title="کارها"><span class="nav-icon" aria-hidden="true">☷</span><span class="nav-group-title">کارها</span></summary><div class="nav-group-items">
 <button class="nav-item" data-page="workspace"><span class="nav-icon">☷</span>فهرست کارها<span class="nav-badge" id="v11TaskBadge">—</span></button>
-<button class="nav-item" data-page="waiting"><span class="nav-icon">⌛</span>در انتظار / واگذارشده<span class="nav-badge" id="waitingNavBadge">—</span></button>
 <button class="nav-item" data-page="projects"><span class="nav-icon">▣</span>پروژه‌ها<span class="nav-badge" id="projectNavBadge">—</span></button>
 <button class="nav-item" data-page="meetings"><span class="nav-icon">▦</span>جلسات<span class="nav-badge" id="meetingNavBadge">—</span></button>
+<button class="nav-item" data-page="waiting"><span class="nav-icon">⌛</span>پیگیری‌ها<span class="nav-badge" id="waitingNavBadge">—</span></button>
+<button class="nav-item" data-page="schedule"><span class="nav-icon">▤</span>خط زمانی</button>
+<button class="nav-item" data-page="dashboard"><span class="nav-icon">◫</span>مرکز فرمان</button>
+<div class="nav-caption">بخش‌های دیگر</div>
 <details class="nav-group" data-nav-group="routines"><summary title="روتین‌ها"><span class="nav-icon" aria-hidden="true">◉</span><span class="nav-group-title">روتین‌ها</span></summary><div class="nav-group-items">
 <button class="nav-item" data-page="habits"><span class="nav-icon">◉</span>همهٔ روتین‌ها<span class="nav-badge" id="habitNavBadge">—</span></button>
 <button class="nav-item" data-page="spiritual"><span class="nav-icon">✦</span>نمای معنوی<span class="nav-badge" id="spiritualNavBadge">—</span></button>
 <button class="nav-item" data-page="reading"><span class="nav-icon">▤</span>نمای کتاب‌خوانی</button>
 <button class="nav-item" data-page="sports"><span class="nav-icon">◇</span>نمای ورزش</button>
 </div></details>
-</div></details>
-</div></details>
-<details class="nav-group" data-nav-group="areas"><summary title="سیستم و حوزه‌ها"><span class="nav-icon" aria-hidden="true">◫</span><span class="nav-group-title">سیستم و حوزه‌ها</span></summary><div class="nav-group-items">
+<details class="nav-group" data-nav-group="areas"><summary title="سیستم و حوزه‌ها"><span class="nav-icon" aria-hidden="true">◫</span><span class="nav-group-title">حوزه‌های زندگی</span></summary><div class="nav-group-items">
 <button class="nav-item" data-page="items"><span class="nav-icon">☑</span>بانک آیتم‌ها</button>
 <button class="nav-item" data-page="academic"><span class="nav-icon">🎓</span>تحصیل / یادگیری</button>
 
@@ -926,7 +925,7 @@ body.theme-dark #novaControlCenterGrid .module-card{background:#171c2d!important
 <button class="nav-item" data-page="finance"><span class="nav-icon">◈</span>مالی</button>
 
 </div></details>
-<details class="nav-group" data-nav-group="review"><summary title="مرور و سیستم"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-group-title">مرور و سیستم</span></summary><div class="nav-group-items">
+<details class="nav-group" data-nav-group="review"><summary title="مرور و سیستم"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-group-title">گزارش و تنظیمات</span></summary><div class="nav-group-items">
 <button class="nav-item" data-page="reports"><span class="nav-icon">▤</span>مرور و گزارش‌ها</button>
 <button class="nav-item" data-page="statistics"><span class="nav-icon">▥</span>آمار و روند</button>
 <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>تنظیمات</button>
@@ -952,7 +951,8 @@ body.theme-dark #novaControlCenterGrid .module-card{background:#171c2d!important
 <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" onclick="setMobileMenu(true)" aria-controls="mainSidebar" aria-expanded="false" aria-label="باز کردن منو"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 <div class="breadcrumb">NOAVA <b>/</b> <strong id="crumb">نمای کلی</strong> </div>
 <div class="top-actions">
-<div class="search" onclick="openCommandPalette()">⌕ <input id="globalSearch" placeholder="جستجو یا اجرای فرمان..." readonly=""/><span class="search-shortcut">Ctrl K</span></div>
+<button type="button" class="nv-assist" id="nvAssistant">دستیار</button>
+<div class="search" onclick="openCommandPalette()"><input id="globalSearch" aria-label="جستجو یا اجرای فرمان" placeholder="جستجو در نووا" readonly=""/><span class="search-shortcut">Ctrl K</span></div>
 
 
 
@@ -994,10 +994,10 @@ body.theme-dark #novaControlCenterGrid .module-card{background:#171c2d!important
 <div class="sheet-dashboard-title">
 <div class="v101-kicker">نوا • فضای شخصی</div>
 <h1>مرکز فرمان شخصی</h1>
-<p>اکنون ← تعهدات ← پروژه‌ها ← حوزه‌ها ← روتین‌ها ← مرور</p>
+<p>اولویت‌ها و تعهدات امروز</p>
 </div>
 <div class="sheet-dashboard-side">
-<div class="sheet-date-card"><b id="v10DashboardDate">امروز</b><span>همه‌چیز ثبت می‌شود؛ فقط مهم‌ترین‌ها برای توجه بالا می‌آیند.</span></div>
+<div class="sheet-date-card"><b id="v10DashboardDate">امروز</b><span>تاریخ برنامه‌ریزی</span></div>
 
 <button class="sheet-dashboard-quick" onclick="goPage('today')">◎ نمای امروز</button>
 </div>
@@ -1599,7 +1599,7 @@ body.theme-dark #novaControlCenterGrid .module-card{background:#171c2d!important
 <!-- V11.6 MEETING OPERATING SYSTEM -->
 <section class="page hidden" id="meetings">
 <div class="v116-hero">
-<div><h1>جلسه → تصمیم → اقدام → <span>پیگیری</span></h1><p>جلسه دیگر فقط گزارش نیست؛ هر تصمیم، اقدام، مسئول، موعد و مورد انتظار به پروژه و کارهای واقعی NOAVA متصل می‌شود.</p></div>
+<div><h1>جلسات و پیگیری‌ها</h1><p>تصمیم‌ها، مسئول هر اقدام و موعد پیگیری را ثبت کنید.</p></div>
 <button class="v116-new" onclick="v116OpenNew()">＋ جلسه جدید</button>
 </div>
 <div class="v116-kpis">
@@ -1613,7 +1613,7 @@ body.theme-dark #novaControlCenterGrid .module-card{background:#171c2d!important
 <div class="v116-toolbar">
 <div class="v116-tabs">
 <button class="active" data-v116-view="workspace" onclick="v116SetView('workspace')">فضای جلسات</button>
-<button data-v116-view="actions" onclick="v116SetView('actions')">قدم بعدی فهرست <b id="v116ActionBadge">0</b></button>
+<button data-v116-view="actions" onclick="v116SetView('actions')">اقدام‌ها <b id="v116ActionBadge">0</b></button>
 <button data-v116-view="decisions" onclick="v116SetView('decisions')">تصمیم فهرست</button>
 <button data-v116-view="followup" onclick="v116SetView('followup')">پیگیری</button>
 </div>
@@ -1654,7 +1654,7 @@ body.theme-dark #novaControlCenterGrid .module-card{background:#171c2d!important
 <!-- V11.5 UNIFIED SCHEDULING -->
 <section class="page hidden" id="schedule">
 <div class="v115-hero">
-<div><h1>تقویم، برنامه روز و <span>خط زمانی</span></h1><p>رویدادها، جلسات، موعد کارها و زمان‌های تمرکز را در یک تقویم ببینید.</p></div>
+<div><h1>خط زمانی</h1><p>رویدادها، جلسات، موعد کارها و زمان‌های تمرکز را در یک تقویم ببینید.</p></div>
 <div class="v115-hero-actions"><button class="v115-secondary" onclick="v115JumpToday()">◎ امروز</button><button class="v115-primary" onclick="v115ToggleComposer(true)">＋ رویداد / بلوک</button></div>
 </div>
 <div class="v115-summary" id="v115Summary">
@@ -1692,10 +1692,10 @@ body.theme-dark #novaControlCenterGrid .module-card{background:#171c2d!important
 </section>
 <!-- V11 CANONICAL TASK WORKSPACE -->
 <section class="page hidden" id="workspace">
-<div class="hero"><div><h1>کارها و <span>نماهای لینک‌شده</span></h1><p>کارهای خود را به‌صورت فهرست، برد یا تقویم مدیریت کنید.</p></div><div class="hero-actions"><button class="primary" onclick="openGenericAdd('daily','افزودن کار')">＋ کار</button><button class="secondary" onclick="goPage('daily')">جدول کارها</button></div></div>
+<div class="hero"><div><h1>فهرست کارها</h1><p>کارهای خود را به‌صورت فهرست، برد یا تقویم مدیریت کنید.</p></div><div class="hero-actions"><button class="primary" onclick="openGenericAdd('daily','افزودن کار')">＋ کار</button><button class="secondary" onclick="goPage('daily')">جدول کارها</button></div></div>
 
 
-<div class="v11-toolbar"><div class="v11-view-switch"><button class="active" id="v11ListBtn" onclick="setV11TaskView('list')">☷ فهرست</button><button id="v11BoardBtn" onclick="setV11TaskView('board')">▦ نمای ستونی</button><button id="v11CalendarBtn" onclick="setV11TaskView('calendar')">▣ تقویم</button></div><div class="v11-filter-row"><input id="v11TaskSearch" oninput="debouncedV111Reload()" placeholder="جستجو در کار…"/><select id="v11TaskArea" onchange="reloadV111Tasks()"><option value="">همه حوزه‌ها</option></select><select id="v11TaskStatus" onchange="reloadV111Tasks()"><option value="">همه وضعیت‌ها</option><option value="todo">باز</option><option value="in_progress">در جریان</option><option value="done">انجام‌شده</option></select><select id="v11TaskContext" onchange="reloadV111Tasks()"><option value="">هر موقعیت انجام کار</option><option>کامپیوتر</option><option>تلفن</option><option>جلسه</option><option>بیرون</option><option>خانه</option><option>دانشگاه</option><option>فکر عمیق</option></select><select id="v11TaskEnergy" onchange="reloadV111Tasks()"><option value="">هر سطح انرژی</option><option value="high">بالا</option><option value="medium">متوسط</option><option value="low">پایین</option></select><select id="v11TaskMinutes" onchange="reloadV111Tasks()"><option value="">هر مدت</option><option value="15">≤ ۱۵ دقیقه</option><option value="30">≤ ۳۰ دقیقه</option><option value="60">≤ ۶۰ دقیقه</option><option value="120">≤ ۱۲۰ دقیقه</option></select><details class="saved-filter-menu" id="v114SavedViews"><summary>فیلترهای ذخیره‌شده</summary><div class="saved-filter-popover"><div id="v114SavedViewButtons" hidden></div><button type="button" class="saved-filter-save" onclick="saveCurrentV114View()">＋ ذخیرهٔ فیلترهای فعلی</button></div></details></div></div>
+<div class="v11-toolbar"><div class="v11-view-switch"><button class="active" id="v11ListBtn" onclick="setV11TaskView('list')">☷ فهرست</button><button id="v11BoardBtn" onclick="setV11TaskView('board')">▦ نمای ستونی</button><button id="v11CalendarBtn" onclick="setV11TaskView('calendar')">▣ تقویم</button></div><button type="button" id="nvFilters" aria-expanded="false" aria-controls="nvFilterRow">فیلترها</button><div class="v11-filter-row" id="nvFilterRow"><input id="v11TaskSearch" aria-label="جستجو در کارها" oninput="debouncedV111Reload()" placeholder="جستجو در کار…"/><select id="v11TaskArea" onchange="reloadV111Tasks()"><option value="">همه حوزه‌ها</option></select><select id="v11TaskStatus" onchange="reloadV111Tasks()"><option value="">همه وضعیت‌ها</option><option value="todo">باز</option><option value="in_progress">در جریان</option><option value="done">انجام‌شده</option></select><select id="v11TaskContext" onchange="reloadV111Tasks()"><option value="">هر موقعیت انجام کار</option><option>کامپیوتر</option><option>تلفن</option><option>جلسه</option><option>بیرون</option><option>خانه</option><option>دانشگاه</option><option>فکر عمیق</option></select><select id="v11TaskEnergy" onchange="reloadV111Tasks()"><option value="">هر سطح انرژی</option><option value="high">بالا</option><option value="medium">متوسط</option><option value="low">پایین</option></select><select id="v11TaskMinutes" onchange="reloadV111Tasks()"><option value="">هر مدت</option><option value="15">≤ ۱۵ دقیقه</option><option value="30">≤ ۳۰ دقیقه</option><option value="60">≤ ۶۰ دقیقه</option><option value="120">≤ ۱۲۰ دقیقه</option></select><details class="saved-filter-menu" id="v114SavedViews"><summary>فیلترهای ذخیره‌شده</summary><div class="saved-filter-popover"><div id="v114SavedViewButtons" hidden></div><button type="button" class="saved-filter-save" onclick="saveCurrentV114View()">＋ ذخیرهٔ فیلترهای فعلی</button></div></details></div></div>
 <div class="v11-workspace-shell" id="v11WorkspaceRoot"></div>
 </section>
 <!-- V11.7 AREAS CONTROL -->
@@ -1782,10 +1782,10 @@ body.theme-dark #novaControlCenterGrid .module-card{background:#171c2d!important
 <div class="v117-alignment"><section class="v117-panel"><h3>شکاف هم‌راستایی پروژه → هدف</h3><div id="v117AlignmentGaps"></div></section><section class="v117-panel"><h3>اصل اندازه‌گیری</h3><div class="v117-info-note" style="margin:0">درصد فقط وقتی نمایش داده می‌شود که هدف تعیین‌شده و واحد معنا داشته باشند. برای حوزه‌ها به‌جای عدد کلی، «دلیل نیاز به توجه» نمایش داده می‌شود.</div></section></div>
 </section>
 <section class="page hidden" id="reports">
-<div class="hero"><div><h1>مرور و <span>بازنگری</span></h1><p>مرور روزانه، هفتگی، ماهانه و فصلی برای پاک‌سازی سیستم و انتخاب تعهدهای دوره بعد.</p></div><div class="hero-actions"><button class="secondary" onclick="goPage('weekly')">چرخه هفتگی</button><button class="primary" onclick="saveV113Review()">ثبت مرور</button></div></div>
-<div class="v113-review-shell" id="v113ReviewRoot"></div>
+<div class="hero"><div><h1>مرور و <span>بازنگری</span></h1><p>مرور روزانه، هفتگی، ماهانه و فصلی برای پاک‌سازی سیستم و انتخاب تعهدهای دوره بعد.</p></div><div class="hero-actions"><button class="secondary" onclick="goPage('weekly')">چرخه هفتگی</button><button class="primary" onclick="document.getElementById('v113Wins')?.focus()">نوشتن مرور</button></div></div>
+<div id="reviewPeriod"></div><div id="reviewTrend"></div><div class="v113-review-shell" id="v113ReviewRoot"></div>
 </section>
-<section class="page hidden" id="settings"><div class="hero"><div><h1>تنظیمات و <span>شخصی‌سازی</span></h1><p>قواعد توجه، پیش‌فرض تصمیم‌یار و میزان نمایش بخش‌های داشبورد را خودت کنترل کن.</p></div></div><section class="appearance-settings noava-panel" aria-label="ظاهر و نسخهٔ سایت"><div><strong>ظاهر سایت</strong><p>تغییر حالت روشن و تاریک</p></div><button class="icon-btn theme-toggle" id="themeToggle" onclick="toggleTheme()" title="حالت تاریک">◐</button><div class="settings-version">نسخهٔ برنامه <small id="app-version" dir="ltr">v2.13.0</small></div></section><div class="functional-grid" id="settingsPageBody"></div><div class="v114-settings" id="v114SettingsRoot" style="margin-top:16px"></div></section>
+<section class="page hidden" id="settings"><div class="hero"><div><h1>تنظیمات و <span>شخصی‌سازی</span></h1><p>قواعد توجه، پیش‌فرض تصمیم‌یار و میزان نمایش بخش‌های داشبورد را خودت کنترل کن.</p></div></div><section class="appearance-settings noava-panel" aria-label="ظاهر و نسخهٔ سایت"><div><strong>ظاهر سایت</strong><p>تغییر حالت روشن و تاریک</p></div><button class="icon-btn theme-toggle" id="themeToggle" onclick="toggleTheme()" title="حالت تاریک">◐</button><div class="settings-version">نسخهٔ برنامه <small id="app-version" dir="ltr">v2.14.0</small></div></section><div class="functional-grid" id="settingsPageBody"></div><div class="v114-settings" id="v114SettingsRoot" style="margin-top:16px"></div></section>
 <aside aria-hidden="true" class="v117-composer" id="v117Composer">
 <div class="v117-composer-head"><div><span>ویرایش هدف</span><h2 id="v117ComposerTitle">هدف جدید</h2></div><button onclick="v117CloseOutcome()">×</button></div>
 <div class="v117-form">
@@ -1933,13 +1933,14 @@ function goPage(id){
   if(id==='items')window.NovaBank?.ensureLoaded();
   window.dispatchEvent(new CustomEvent('nova:page-open',{detail:{page:id}}));
   window.AppOverlays?.closeAll();
+  window.scrollTo({top:0,behavior:'instant'});
   document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
   syncSidebarNavigation(id);
   const labels={dashboard:'مرکز فرمان',waiting:'در انتظار / واگذارشده',workspace:"کارها",areas:'حوزه‌ها',resources:'دانش / یادگیری',health:'سلامت / انرژی',relationships:'روابط / افراد',archive:'آرشیو',items:'مدیریت آیتم‌ها',habits:'روتین‌ها و عادت‌ها',spiritual:'عادات معنوی',religious:'مناسبات مذهبی',daily:"کار‌ها / کارها",meetings:'جلسات',schedule:"تقویم / خط زمانی",finance:'مدیریت مالی',today:'امروز',weekly:'چرخه هفتگی',projects:'پروژه‌ها',goals:'هدف‌ها',reports:'مرور و بازنگری',settings:'تنظیمات',moduleDetail:'جزئیات ماژول'};
-  document.getElementById('crumb').textContent=labels[id]||'NOAVA';
+  document.getElementById('crumb').textContent=labels[id]||({academic:'تحصیل و یادگیری',profile:'حساب من'})[id]||'نووا';
 
-  if(id==='calendar')document.getElementById('crumb').textContent='نمای کلی';
+  if(id==='calendar')document.getElementById('crumb').textContent='تقویم';
   if(id==='reading')document.getElementById('crumb').textContent='کتاب‌خوانی';
   if(id==='sports')document.getElementById('crumb').textContent='نمای ورزش';
   if(id==='statistics')document.getElementById('crumb').textContent='آمار و روند';
@@ -2457,7 +2458,7 @@ async function baseEditModule(type,id,title){
   if(type==='habit'||it?._habit){
     // The matrix loads canonical routines independently of the legacy dashboard cache.
     // Resolve the actual record before editing so an absent cache cannot route it to modules.
-    let habit,habits;try{habits=await apiFetch('/api/habits');habit=habits.find(row=>row.id===id);}catch(error){showToast('روتین باز نشد',error.message);return;}
+    let habit,habits;try{habits=await apiFetch('/api/habits?metadata=1');habit=habits.find(row=>row.id===id);}catch(error){showToast('روتین باز نشد',error.message);return;}
     if(!habit){showToast('روتین پیدا نشد','فهرست روتین‌ها را به‌روز کنید.');return;}
     window.RoutineCategories?.prepare(habit,habits);
     BASE_EDIT={kind:'habit',id};currentAddType='habit';title=habit.title;description=habit.description||'';
@@ -2706,6 +2707,9 @@ function hydrateV10(){
 let ITEMS_VIEW='cards';
 let itemFilterTimer=null;
 const COMMANDS=[
+  ...[['calendar','تقویم','برنامه‌های من'],['workspace','فهرست کارها','وظایف و فیلترها'],['schedule','خط زمانی','زمان‌بندی'],['reading','کتاب‌خوانی','مطالعه'],['sports','ورزش','تمرین'],['academic','تحصیل','درس و کلاس'],['reports','مرور و گزارش‌ها','تصمیم‌ها و تاریخچه'],['statistics','آمار و روند','نمودار و خروجی CSV'],['settings','تنظیمات','ظاهر و حساب'],['profile','حساب کاربری','پروفایل'],['weekly','چرخه هفتگی','برنامه‌ریزی']].map(([page,title,sub])=>({group:'ناوبری',icon:'↗',title,sub,run:()=>goPage(page)})),
+  {group:'اقدام سریع',icon:'✧',title:'دستیار برنامه‌ریزی',sub:'متن، عکس یا پیوند',run:()=>document.getElementById('nvAssistant').click()},
+  {group:'اقدام سریع',icon:'◎',title:'مرور عقب‌افتاده‌ها',sub:'بررسی کارهای باقی‌مانده',run:()=>NoavaWorkspace.overdue(true)},
   {group:'ناوبری',icon:'◫',title:'داشبورد مدیریتی',sub:'نمای کلی عملکرد',run:()=>goPage('dashboard')},
   {group:'ناوبری',icon:'◎',title:'امروز',sub:'تمرکز و کارهای امروز',run:()=>goPage('today')},
   {group:'ناوبری',icon:'⌛',title:'در انتظار / واگذارشده',sub:'وابستگی‌ها و کارهای منتظر پاسخ',run:()=>goPage('waiting')},
@@ -2761,7 +2765,7 @@ function openCommandPalette(){
 function closeCommandPalette(){document.getElementById('commandPalette')?.classList.add('hidden')}
 function commandBackdrop(e){if(e.target?.id==='commandPalette')closeCommandPalette()}
 function runCommand(i){const q=(document.getElementById('commandInput')?.value||'').trim().toLowerCase();const rows=filteredCommands(q);const c=rows[i];if(!c)return;closeCommandPalette();c.run()}
-function filteredCommands(q){return COMMANDS.filter(c=>!q || `${c.title} ${c.sub} ${c.group}`.toLowerCase().includes(q))}
+function filteredCommands(q){const norm=window.Discovery?.normalize||String;return COMMANDS.filter(c=>!q||norm(c.title+' '+c.sub+' '+c.group).includes(norm(q)))}
 function renderCommandPalette(){
   const root=document.getElementById('commandList');if(!root)return;const q=(document.getElementById('commandInput')?.value||'').trim().toLowerCase();const rows=filteredCommands(q);
   let group='';root.innerHTML=rows.map((c,i)=>{let h='';if(c.group!==group){group=c.group;h=`<div class="command-group">${escapeHtml(group)}</div>`}return h+`<button class="command-item ${i===0?'selected':''}" onclick="runCommand(${i})"><span class="ci">${c.icon}</span><span><b>${escapeHtml(c.title)}</b><small>${escapeHtml(c.sub)}</small></span><span class="key">↵</span></button>`}).join('')||'<div class="ui-empty"><div class="empty-icon">⌕</div><b>فرمانی پیدا نشد</b><small>عبارت دیگری وارد کنید.</small></div>';
@@ -2769,7 +2773,7 @@ function renderCommandPalette(){
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCommandPalette();return}
   if(e.key==='Escape')closeCommandPalette();
-  if(e.key==='Enter'&&!document.getElementById('commandPalette')?.classList.contains('hidden')){const q=(document.getElementById('commandInput')?.value||'').trim().toLowerCase();if(filteredCommands(q)[0]){e.preventDefault();runCommand(0)}}
+  if(e.key==='Enter'&&e.target.id==='commandInput'&&!e.isComposing&&!document.getElementById('commandPalette')?.classList.contains('hidden')){const q=(document.getElementById('commandInput')?.value||'').trim().toLowerCase();if(filteredCommands(q)[0]){e.preventDefault();runCommand(0)}}
 });
 
 function hydrateTodayStrip(){
@@ -3069,7 +3073,7 @@ function v112SeedCanonicalFromDashboard(d){if(!d)return;V11_DATA={areas:(d.areas
 function v112TaskAction(t,i){return `<button onclick="openV11Inspector('task','${jsSafe(t.id)}')"><i>${toFaNum(i+1)}</i><span>${escapeHtml(t.title)}</span><b>${t.due_date===V112_DASH?.today?'امروز':taskPriorityFa(t.priority)}</b></button>`}
 function v112RenderDashboard(d){
 
-  if(!d)return;V112_DASH=d;const font=document.getElementById('noavaFontStyles');if(font)font.media='all';const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
+  if(!d)return;V112_DASH=d;const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
   set('v11Coverage',`${toFaNum(d.summary?.next_action_coverage||0)}٪`);set('v11Stale',toFaNum(d.summary?.stale_projects||0));set('v11AreasCount',toFaNum(d.summary?.areas||0));set('v11ResourceCount',toFaNum(d.summary?.resources_backlog||0));set('v102WaitingInline',toFaNum(d.attention?.waiting_count||0));
   const next=d.now?.next_actions||[],nextRoot=document.getElementById('v101NextActions');if(nextRoot)nextRoot.innerHTML=next.map(v112TaskAction).join('')||'<div class="empty">فعلاً اقدام فوری ثبت نشده است.</div>';
   const current=d.now?.focus_task||d.now?.current_event||next[0]||null,cb=document.getElementById('v101CurrentBlock'),cm=document.getElementById('v101CurrentBlockMeta');if(cb)cb.textContent=current?.title||'بلوک تمرکز تعریف نشده';if(cm)cm.textContent=d.now?.focus_task?"تمرکز در حال اجراست":d.now?.current_event?`${String(d.now.current_event.start_at||'').slice(11,16)} تا ${String(d.now.current_event.end_at||'').slice(11,16)}`:current?'پیشنهاد شروع از اولین اقدام بعدی':'برای شروع، یک اقدام بعدی ثبت کن.';
@@ -3129,7 +3133,7 @@ function v113Fallback(){
 }
 async function loadV113Planning(force=false){
   if(V113_DATA&&!force)return V113_DATA;
-  try{V113_DATA=await apiFetch('/api/v11.3/planning')}catch(e){console.warn('V11.3 fallback',e);V113_DATA=v113Fallback()}
+  try{V113_DATA=await apiFetch('/api/v11.3/planning')}catch(e){console.warn('V11.3 fallback',e);V113_DATA=v113Fallback();V113_DATA.loadFailed=true}
   renderV113DashboardStrip();return V113_DATA
 }
 function renderV113DashboardStrip(){const d=V113_DATA;if(!d)return;const c=d.cycle||{},pf=d.portfolio||{};const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};set('v113ThemeKpi',c.theme||'تعریف نشده');set('v113MustKpi',toFaNum((c.must||[]).length));set('v113WipKpi',`${toFaNum(pf.active_count||0)} / ${toFaNum(c.wip_limit||3)}`);set('v113ReviewKpi','پایان چرخه');const sm=document.getElementById('v113ThemeSummary');if(sm)sm.textContent=c.theme?`موضوع اصلی: ${c.theme} • ظرفیت ${toFaNum(c.capacity_hours||0)} ساعت • ${toFaNum((c.must||[]).length)} ضروری`:"موضوع اصلی هفته و دامنه تعهدها هنوز مشخص نشده است.";const w=document.getElementById('v113WipKpi');if(w)w.className=pf.over_limit?'v113-wip-warn':'v113-wip-ok'}
@@ -3144,12 +3148,12 @@ function renderV113Cycle(){const root=document.getElementById('v113CycleRoot');i
 function v113ProjectRow(p){const st=p.lifecycle_status||'active';return `<div class="v113-project-row"><div class="v113-project-head"><div><b>${escapeHtml(p.name||p.title||'پروژه')}</b><small>قدم بعدی: ${escapeHtml(p.next_action||'—')}</small></div><span class="v11-chip ${st==='active'?'green':st==='incubating'?'amber':''}">${escapeHtml(st)}</span></div><div class="v113-project-actions">${['active','incubating','someday','archived'].map(x=>`<button class="${st===x?'active':''}" onclick="v113MoveProject('${jsSafe(p.id)}','${x}')">${x}</button>`).join('')}</div></div>`}
 async function saveV113Cycle(){const payload={theme:document.getElementById('v113Theme')?.value||'',capacity_hours:Number(document.getElementById('v113Capacity')?.value||0),wip_limit:Number(document.getElementById('v113Wip')?.value||3),start_date:document.getElementById('v113Start')?.value||'',end_date:document.getElementById('v113End')?.value||'',must:v113Lines(document.getElementById('v113Must')?.value),should:v113Lines(document.getElementById('v113Should')?.value),could:v113Lines(document.getElementById('v113Could')?.value),wont:v113Lines(document.getElementById('v113Wont')?.value),notes:document.getElementById('v113Notes')?.value||''};try{V113_DATA=await apiFetch('/api/v11.3/cycle',{method:'PUT',body:JSON.stringify(payload)});showToast('چرخه ذخیره شد',"موضوع اصلی و دامنه تعهدها به‌روزرسانی شد.")}catch(e){V113_DATA={...(V113_DATA||v113Fallback()),cycle:{...(V113_DATA?.cycle||{}),...payload}};showToast('حالت Preview','چرخه در نمای محلی به‌روزرسانی شد.')}renderV113Cycle();renderV113DashboardStrip()}
 async function v113MoveProject(id,status){try{await apiFetch(`/api/v11/projects/${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify({lifecycle_status:status})});V113_DATA=null;await loadV113Planning(true)}catch(e){const p=V113_DATA?.references?.projects?.find(x=>x.id===id);if(p)p.lifecycle_status=status;const all=V113_DATA?.references?.projects||[];V113_DATA.portfolio.groups={active:all.filter(x=>x.lifecycle_status==='active'),incubating:all.filter(x=>x.lifecycle_status==='incubating'),someday:all.filter(x=>x.lifecycle_status==='someday'),archived:all.filter(x=>x.lifecycle_status==='archived')};V113_DATA.portfolio.active_count=V113_DATA.portfolio.groups.active.length;V113_DATA.portfolio.over_limit=Math.max(0,V113_DATA.portfolio.active_count-(V113_DATA.cycle?.wip_limit||3))}renderV113Cycle();renderV113DashboardStrip()}
-function renderV113Review(){const root=document.getElementById('v113ReviewRoot');if(!root||!V113_DATA)return;const d=V113_DATA,s=d.snapshot||{},reviews=d.reviews||[];const checks=[["یادداشت‌های ورودی مرور شد",s.inbox,0],["در انتظار پاسخ / واگذارشده مرور شد",s.waiting,0],["پروژه بدون قدم بعدی",s.projects_without_next_action,0],["پروژه بی‌حرکت",s.stale_projects,0],["قدم بعدی باز جلسات",s.meeting_actions,0],['روتین انجام‌نشده امروز',s.routines_missing_today,0]];root.innerHTML=`<div class="v113-card"><h2>خلاصهٔ دوره سیستم</h2><p class="v113-muted">مرور قرار نیست گزارش‌خوانی باشد؛ هدف آن تصمیم‌گیری برای حذف ابهام، کاهش کارهای هم‌زمان و انتخاب تعهدهای دوره بعد است.</p><div class="v113-snapshot-grid"><div class="v113-snap"><span>یادداشت‌های ورودی</span><strong>${toFaNum(s.inbox||0)}</strong></div><div class="v113-snap"><span>در انتظار پاسخ</span><strong>${toFaNum(s.waiting||0)}</strong></div><div class="v113-snap"><span>بدون قدم بعدی</span><strong>${toFaNum(s.projects_without_next_action||0)}</strong></div><div class="v113-snap"><span>بی‌حرکت پروژه‌ها</span><strong>${toFaNum(s.stale_projects||0)}</strong></div></div><div class="v113-review-checks">${checks.map(([t,n])=>`<label class="v113-review-check"><input type="checkbox"><span>${escapeHtml(t)}</span><em>${toFaNum(n)} مورد</em></label>`).join('')}</div></div>
-<div class="v113-card"><h2>ثبت مرور</h2><p>تاریخ ثبت، امروز به وقت تهران است؛ نوع دوره را از گزینه‌های زیر انتخاب کن.</p><div class="v113-review-type">${['daily','weekly','monthly','seasonal'].map(t=>`<button class="${V113_REVIEW_TYPE===t?'active':''}" onclick="setV113ReviewType('${t}')">${v113FaType(t)}</button>`).join('')}</div><div class="v113-review-grid"><div class="v113-field"><label>بردها / پیشرفت‌ها</label><textarea id="v113Wins" placeholder="چه چیزی جلو رفت؟"></textarea></div><div class="v113-field"><label>یادگیری / درس‌ها</label><textarea id="v113Lessons" placeholder="چه چیزی آموختم؟"></textarea></div><div class="v113-field"><label>کنار بگذارم</label><textarea id="v113Stop" placeholder="چه چیزی را متوقف کنم؟"></textarea></div><div class="v113-field"><label>شروع</label><textarea id="v113StartReview" placeholder="چه چیزی را شروع کنم؟"></textarea></div><div class="v113-field"><label>ادامه بدهم</label><textarea id="v113Continue" placeholder="چه چیزی ادامه پیدا کند؟"></textarea></div><div class="v113-field"><label>موضوع اصلی دوره بعد</label><textarea id="v113NextTheme" placeholder="تمرکز اصلی دوره بعد"></textarea></div><div class="v113-field wide"><label>یادداشت نهایی</label><textarea id="v113ReviewNote" placeholder="تصمیم‌ها، محدودیت ظرفیت و مواردی که باید امن بمانند تا مرور بعدی"></textarea></div></div><div class="v113-actions"><button class="v113-soft" onclick="goPage('weekly')">تنظیم چرخه بعدی</button><button class="v113-save" onclick="saveV113Review()">ثبت مرور</button></div><h3 style="margin-top:16px">تاریخچه مرور</h3><div class="v113-history">${reviews.map(r=>`<div class="v113-history-row"><span>${escapeHtml(r.date||'')}</span><div><b>${escapeHtml(r.next_theme||r.wins||"مرور ثبت‌شده")}</b><small>${escapeHtml((r.lessons||r.note||'').slice(0,90))}</small></div><span class="v113-type-chip">${v113FaType(r.type)}</span></div>`).join('')||"<div class=\"v11-empty\">هنوز مرور ثبت نشده است.</div>"}</div></div>`}
+function renderV113Review(){const root=document.getElementById('v113ReviewRoot');if(!root||!V113_DATA)return;const d=V113_DATA,s=d.snapshot||{},reviews=d.reviews||[];const checks=[["یادداشت‌های ورودی مرور شد",s.inbox,0],["در انتظار پاسخ / واگذارشده مرور شد",s.waiting,0],["پروژه بدون قدم بعدی",s.projects_without_next_action,0],["پروژه بی‌حرکت",s.stale_projects,0],["قدم بعدی باز جلسات",s.meeting_actions,0],['روتین انجام‌نشده امروز',s.routines_missing_today,0]];root.innerHTML=`<div class="v113-card"><h2>وضعیت فعلی و چک‌لیست</h2><p class="v113-muted">این موارد وضعیت فعلی را نشان می‌دهند و مستقل از بازهٔ نمودارند.</p><div class="v113-snapshot-grid"><div class="v113-snap"><span>یادداشت‌های ورودی</span><strong>${toFaNum(s.inbox||0)}</strong></div><div class="v113-snap"><span>در انتظار پاسخ</span><strong>${toFaNum(s.waiting||0)}</strong></div><div class="v113-snap"><span>بدون قدم بعدی</span><strong>${toFaNum(s.projects_without_next_action||0)}</strong></div><div class="v113-snap"><span>بی‌حرکت پروژه‌ها</span><strong>${toFaNum(s.stale_projects||0)}</strong></div></div><div class="v113-review-checks">${checks.map(([t,n])=>`<label class="v113-review-check"><input type="checkbox"><span>${escapeHtml(t)}</span><em>${toFaNum(n)} مورد</em></label>`).join('')}</div></div>
+<div class="v113-card"><h2>ثبت مرور</h2><p>تاریخ ثبت، امروز به وقت تهران است.</p><div class="v113-review-type">${['daily','weekly','monthly','seasonal'].map(t=>`<button class="${V113_REVIEW_TYPE===t?'active':''}" onclick="setV113ReviewType('${t}')">${v113FaType(t)}</button>`).join('')}</div><div class="v113-review-grid"><div class="v113-field"><label>بردها / پیشرفت‌ها</label><textarea id="v113Wins" placeholder="چه چیزی جلو رفت؟"></textarea></div><div class="v113-field"><label>یادگیری / درس‌ها</label><textarea id="v113Lessons" placeholder="چه چیزی آموختم؟"></textarea></div><div class="v113-field"><label>کنار بگذارم</label><textarea id="v113Stop" placeholder="چه چیزی را متوقف کنم؟"></textarea></div><div class="v113-field"><label>شروع</label><textarea id="v113StartReview" placeholder="چه چیزی را شروع کنم؟"></textarea></div><div class="v113-field"><label>ادامه بدهم</label><textarea id="v113Continue" placeholder="چه چیزی ادامه پیدا کند؟"></textarea></div><div class="v113-field"><label>موضوع اصلی دوره بعد</label><textarea id="v113NextTheme" placeholder="تمرکز اصلی دوره بعد"></textarea></div><div class="v113-field wide"><label>یادداشت نهایی</label><textarea id="v113ReviewNote" placeholder="تصمیم‌ها، محدودیت ظرفیت و مواردی که باید امن بمانند تا مرور بعدی"></textarea></div></div><div class="v113-actions"><button class="v113-soft" onclick="goPage('weekly')">تنظیم چرخه بعدی</button><button class="v113-save" onclick="saveV113Review()">ثبت مرور</button></div><h3 style="margin-top:16px">تاریخچه مرور</h3><div class="v113-history"></div></div>`;NoavaReports.mount()}
 function setV113ReviewType(t){V113_REVIEW_TYPE=t;renderV113Review()}
-async function saveV113Review(){const payload={type:V113_REVIEW_TYPE,date:DateContext.today(),wins:document.getElementById('v113Wins')?.value||'',lessons:document.getElementById('v113Lessons')?.value||'',stop:document.getElementById('v113Stop')?.value||'',start:document.getElementById('v113StartReview')?.value||'',continue:document.getElementById('v113Continue')?.value||'',next_theme:document.getElementById('v113NextTheme')?.value||'',note:document.getElementById('v113ReviewNote')?.value||''};try{await apiFetch('/api/v11.3/reviews',{method:'POST',body:JSON.stringify(payload)});V113_DATA=null;await loadV113Planning(true);showToast("مرور ثبت شد",`${v113FaType(payload.type)} • ${payload.date}`)}catch(e){const r={id:'local-'+Date.now(),...payload,created_at:new Date().toISOString()};V113_DATA=V113_DATA||v113Fallback();V113_DATA.reviews=[r,...(V113_DATA.reviews||[])];showToast('حالت Preview',"مرور به‌صورت نمایشی ثبت شد.")}renderV113Review()}
+async function saveV113Review(){const payload={type:V113_REVIEW_TYPE,date:DateContext.today(),wins:document.getElementById('v113Wins')?.value||'',lessons:document.getElementById('v113Lessons')?.value||'',stop:document.getElementById('v113Stop')?.value||'',start:document.getElementById('v113StartReview')?.value||'',continue:document.getElementById('v113Continue')?.value||'',next_theme:document.getElementById('v113NextTheme')?.value||'',note:document.getElementById('v113ReviewNote')?.value||''};return NoavaReports.save(payload)}
 const v113OldFunctional=window.handleFunctionalPageOpen;
-window.handleFunctionalPageOpen=async function(id){if(id==='weekly'){await loadV113Planning();renderV113Cycle();return}if(id==='reports'){await loadV113Planning();renderV113Review();return}if(v113OldFunctional)await v113OldFunctional(id)};
+window.handleFunctionalPageOpen=async function(id){if(id==='weekly'){await loadV113Planning();renderV113Cycle();return}if(id==='reports'){await loadV113Planning(true);renderV113Review();return}if(v113OldFunctional)await v113OldFunctional(id)};
 // Planning is loaded when its view opens.
 
 </script>
@@ -3544,6 +3548,7 @@ const v1112PrevFunctional=window.handleFunctionalPageOpen;window.handleFunctiona
 })();
 
 </script>
+<script defer src="/assets/discovery.js"></script>
 <script src="/assets/master-bank.js" defer></script>
 
 <script>
@@ -3633,6 +3638,7 @@ function setMobileMenu(open){
 <link rel="stylesheet" href="/assets/saved-filters.css"/>
 <script defer src="/assets/saved-filters.js"></script>
 <script defer src="/assets/reading.js?rev=page-log"></script>
+<script defer src="/assets/reporting.js"></script>
 <script defer src="/assets/statistics.js"></script>
 <link rel="stylesheet" href="/assets/task-suggestions.css"/>
 <script defer src="/assets/task-suggestions.js?rev=people-tasks"></script>
@@ -3656,5 +3662,11 @@ function setMobileMenu(open){
 <script defer src="/assets/arrow-controls.js"></script>
 <script defer src="/assets/ui-ready.js"></script>
 <script defer src="/assets/header-clock.js"></script>
+<script defer src="/assets/storage-cleanup.js"></script>
+<link rel="stylesheet" href="/assets/planner.css"/>
+<script defer src="/assets/planner.js"></script>
+<script defer src="/assets/capture.js"></script>
+<link rel=stylesheet href=/assets/reporting.css>
+<link rel="stylesheet" href="/assets/discovery.css">
 </body>
 </html>

@@ -25,10 +25,10 @@
     const fieldset=n('fieldset',null,'stats-types');fieldset.append(n('legend','بخش‌های نمودار'));
     for(const [key,title]of Object.entries(types)){
       const label=n('label'),input=n('input');input.type='checkbox';input.value=key;
-      input.onchange=()=>{if(input.checked)chosen.add(key);else chosen.delete(key);for(const id of selected)if(!chosen.has(id.split(':')[0]))selected.delete(id);shown=80;renderList();load();};
+      input.onchange=()=>{if(input.checked)chosen.add(key);else chosen.delete(key);for(const id of selected)if(!chosen.has(id.split(':')[0]))selected.delete(id);more.querySelector('summary').textContent=chosen.size?[...chosen].map(k=>types[k]).join('، '):'انتخاب بخش‌های نمودار';shown=80;renderList();load();};
       label.append(input,n('span',title),n('small','—'));label.dataset.type=key;fieldset.append(label);
     }
-    root.append(fieldset);
+    const more=n('details',null,'rp-select');more.append(n('summary','انتخاب بخش‌های نمودار'),fieldset);root.append(more);
     options=n('details',null,'stats-item-picker');options.append(n('summary','انتخاب موارد مشخص برای مقایسه'));
     const choice=n('label','محدودهٔ انتخاب');mode=n('select');mode.setAttribute('aria-label','محدودهٔ انتخاب');
     for(const [value,text]of [['all','همهٔ رکوردهای بخش‌های انتخابی'],['selected','فقط مواردی که انتخاب می‌کنم']]){const o=n('option',text);o.value=value;mode.append(o);}choice.append(mode);options.append(choice);
@@ -115,7 +115,7 @@
   function render(){
     const s=report.summary;output.replaceChildren();const metrics=n('div',null,'stats-metrics');output.append(metrics);
     metric(metrics,chosen.size?'رکوردهای انتخابی موجود':'رکوردهای موجود در بخش‌ها',num(s.total),'بانک پایه در این عدد نیست');metric(metrics,'ایجادشده در بازه',num(s.created),'از میان رکوردهای موجود');
-    if(!chosen.size){output.append(n('p','برای نمایش نمودار، بخش موردنظر را در بالا انتخاب کن. می‌توانی چند بخش یا چند رکورد مشخص را با هم بررسی کنی.','stats-empty'));return;}
+    if(!chosen.size){output.prepend(NoavaReports.panel(report));return;}output.prepend(button('خروجی CSV روزانه',()=>NoavaReports.exportRows(report,[...new Set([...chosen].flatMap(k=>['created',...({tasks:['completed'],projects:['completed'],reading:['reading_minutes'],routines:['routine_checks'],calendar:['not_done'],meetings:['meeting_count']}[k]||[])]))])));
     const timed=chosen.has('tasks')||chosen.has('projects');
     if(timed){metric(metrics,'تکمیل با تاریخ پایان معتبر',num(s.completed),'کارها و پروژه‌ها در بازه');metric(metrics,'عقب‌افتادهٔ فعلی',num(s.overdue),'موعد گذشته و هنوز باز');metric(metrics,'سرعت تکمیل در هفته',num(s.completed_per_week),`بازهٔ قبلی: ${num(s.previous_per_week)} در هفته`);}
     if(chosen.has('routines'))metric(metrics,'ثبت انجام روتین',num(s.routine_checks),'در بازهٔ انتخابی');if(chosen.has('reading'))metric(metrics,'زمان مطالعه',num(s.reading_minutes)+' دقیقه','فقط جلسه‌های ذخیره‌شده');
@@ -137,7 +137,13 @@
     if(chosen.has('calendar')){metric(metrics,'انجام نشدِ ثبت‌شده',num(s.not_done),'نوبت‌هایی که صریحاً انجام‌نشدنشان ثبت شده');grid.append(chart('برنامه‌های انجام‌نشده',daily,[{key:'not_done',title:'انجام نشد',color:'#b45e48'}],'نوبت','تاریخ نمودار، روز برنامه است؛ نه روز ثبت نتیجه. هر نوبت تکرارشونده جداگانه حساب می‌شود.'));const details=n('details',null,'stats-notes');details.append(n('summary','جزئیات انجام‌نشده‌ها'));for(const result of report.not_done_results||[]){const row=n('p');row.append(n('span',result.title+' · '+labelDate(result.date)+' '),button('ویرایش برنامه',()=>UnifiedCalendar.openEdit(result.source,result.entity_id)));details.append(row);}output.append(details);output.append(n('p','«برنامه‌های تقویم» نمای برنامه‌ریزی همان رکوردهاست؛ اگر همراه کارها یا پروژه‌ها انتخاب شود، جمع بخش‌ها تعداد یکتای موجودیت‌ها نیست.','stats-muted'));}
     const notes=n('details',null,'stats-notes');notes.append(n('summary','معنای آمار و محدودیت تاریخچه'));for(const note of report.notes)notes.append(n('p',note));output.append(notes);
   }
+  window.openStatisticsRange=(start,end)=>{
+    init();chosen.clear();selected.clear();mode.value=filterMode='all';
+    root.querySelectorAll('.stats-types input').forEach(b=>b.checked=false);
+    root.querySelector('.rp-select summary').textContent='انتخاب بخش‌های نمودار';
+    range.value='custom';from.value=start;to.value=end;goPage('statistics');
+  };
   const open=window.handleFunctionalPageOpen;window.handleFunctionalPageOpen=async function(page){await open?.(page);if(page==='statistics')await load();};
   window.addEventListener('nova:data-changed',()=>{if(active()){clearTimeout(timer);timer=setTimeout(load,350);}});
-  window.addEventListener('focus',()=>{if(active())load();});
+  window.addEventListener('nova:clock-day',()=>{if(initialized){to.max=DateContext.today();if(range.value!=='custom')range.onchange();}});
 })();

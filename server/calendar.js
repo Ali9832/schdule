@@ -15,7 +15,7 @@ const structuredNotes=value=>{if(String(value||'').startsWith('NOVA_'))return tr
 export function registerCalendar(app,deps){
   const {canonical,life,saveLife,createTask,updateTask,createProject,updateProject,createEvent,updateEvent,deleteEvent,createOutcome,updateOutcome}=deps
   const schema={type:'object',additionalProperties:false,properties:{...calendarExtraSchema,not_done:{type:'boolean'},title:{type:'string',minLength:1,maxLength:200},kind:{type:'string',enum:calendarKinds},date:{type:'string'},end_date:{type:'string'},start_time:{type:'string'},end_time:{type:'string'},all_day:{type:'boolean'},done:{type:'boolean'},description:{type:'string',maxLength:4000},color:{type:'string',pattern:'^#[a-fA-F0-9]{6}$'},priority:{type:'string',enum:['low','medium','high']}}}
-  async function state(userId){return normalizeCalendarState((await life(userId)).execution?.calendar)}
+  async function state(userId){return normalizeCalendarState(deps.calendarState?await deps.calendarState(userId):(await life(userId)).execution?.calendar)}
   async function saveState(userId,key,patch){const current=await life(userId),calendar=normalizeCalendarState(current.execution?.calendar);if(patch===null)delete calendar[key];else calendar[key]={...(calendar[key]||{}),...patch};await saveLife(userId,{...current,execution:{...current.execution,calendar}})}
   async function find(userId,source,id){const data=await canonical(userId);const entity=({task:data.tasks,event:data.events,project:data.projects,outcome:data.outcomes}[source]||[]).find(item=>item.id===id);if(!entity){const error=new Error('آیتم پیدا نشد.');error.statusCode=404;throw error}return entity}
   async function list(userId,from,to,forReminders=false){

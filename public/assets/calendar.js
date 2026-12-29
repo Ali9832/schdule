@@ -9,8 +9,11 @@
   const jalali=value=>{const [year,month,day]=PersianUI.toPersian(value).replace(/[۰-۹]/g,x=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(x)).split('/').map(Number);return {year,month,day}};
   const first=(year,month)=>PersianUI.fromPersian(`${year}/${month}/1`);
   const nextMonth=(year,month,n=1)=>{const index=year*12+month-1+n;return first(Math.floor(index/12),index%12+1)};
-  const monthName=value=>new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'long',timeZone:'UTC'}).format(date(value));
-  const dayName=value=>new Intl.DateTimeFormat('fa-IR-u-ca-persian',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'UTC'}).format(date(value));
+  const monthName=value=>new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long',timeZone:'UTC'}).format(date(value))+' '+toFaNum(jalali(value).year);
+  const dayName=value=>{
+    const parts=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'UTC'}).formatToParts(date(value));
+    return ['weekday','day','month','year'].map(key=>parts.find(p=>p.type===key).value).join(' ');
+  };
   const num=toFaNum;
   const state={anchor:window.DateContext?.date||today(),view:prefs.view,entries:[],from:'',to:'',request:0,busy:false,dialog:null,selected:null,editing:null,search:'',error:'',message:''};
   const el=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node};
@@ -28,7 +31,7 @@
   }
   async function load(){
     const request=++state.request,{from,to}=range();root.setAttribute('aria-busy','true');state.error='';
-    try{const result=await apiFetch(`/api/calendar?from=${add(from,-7)}&to=${add(to,['day','week'].includes(state.view)?7:14)}`);if(request!==state.request)return;state.entries=result.entries;state.from=result.from;state.to=result.to;render();if(state.dialog?.open)renderDay()}
+    try{const result=await apiFetch(`/api/calendar?from=${add(from,-7)}&to=${add(to,['day','week'].includes(state.view)?7:14)}`);if(request!==state.request)return;state.entries=result.entries;state.from=result.from;state.to=result.to;render();if(state.dialog?.open&&!state.editing)renderDay()}
     catch(error){if(request===state.request){state.error=error.message||'دریافت تقویم انجام نشد.';render()}}
     finally{if(request===state.request)root.setAttribute('aria-busy','false')}
   }
@@ -38,8 +41,14 @@
     const items=dayItems(value),cell=button('',()=>openDay(value),`uc-day${mini?' mini':''}${muted?' outside':''}${value===today()?' is-today':''}`);
     cell.dataset.date=value;cell.setAttribute('aria-label',`${dayName(value)}، ${num(items.length)} آیتم`);if(value===today())cell.setAttribute('aria-current','date');if(prefs.weekend&&date(value).getUTCDay()===5)cell.classList.add('weekend');
     cell.append(el('span','uc-day-number',num(jalali(value).day)));
+    if(value===state.anchor)cell.classList.add('nv-selected');
+    if(!mini&&items.length){
+      const dots=el('span','nv-dots');
+      for(const item of items.slice(0,3)){const dot=el('i');dot.style.background=color(item);dots.append(dot)}
+      cell.append(dots);
+    }
     if(mini){if(items.length)cell.append(el('span','uc-mini-count',num(items.length)))}
-    else{items.slice(0,prefs.compact?2:3).forEach(item=>{const chip=el('span','uc-event'+(item.done?' done':''));chip.style.setProperty('--item-color',color(item));chip.title=item.title;chip.append(el('span','',`${item.done?'✓ ':''}${item.all_day?'':num(item.start_time)+' '}${item.title}`));cell.append(chip)});if(items.length>(prefs.compact?2:3))cell.append(el('small','uc-more',`${num(items.length-(prefs.compact?2:3))} مورد دیگر`))}
+    else{items.slice(0,prefs.compact?2:3).forEach(item=>{const chip=el('span','uc-event'+(item.done?' done':''));chip.style.setProperty('--item-color',color(item));chip.title=item.title;chip.append(el('span','',`${item.done?'✓ ':''}${item.all_day?'':num(item.start_time)+' '}${item.title}`));cell.append(chip)});if(items.length>(prefs.compact?2:3))cell.append(el('small','uc-more','＋'+num(items.length-(prefs.compact?2:3))))}
     return cell;
   }
   function monthGrid(year,month,mini=false){
@@ -56,15 +65,45 @@
       const picker=el('input');picker.type='color';picker.value=prefs.colors?.[kind]||defaultColor;picker.setAttribute('aria-label','رنگ '+name);picker.onchange=()=>{prefs.colors={...prefs.colors,[kind]:picker.value};savePrefs();render()};wrap.append(label,picker);filters.append(wrap)
     }details.append(filters,button('بازگردانی تنظیمات',()=>{prefs={view:'month',showDone:true,compact:false,weekend:true,hiddenKinds:[],colors:{}};state.view='month';savePrefs();load()},'uc-text-button'));return details;
   }
+  function dayPanel(){
+    const value=state.anchor,items=dayItems(value),done=items.filter(item=>item.done).length;
+    const panel=el('aside','nv-agenda'),cover=el('header','nv-cover');
+    cover.append(el('span','',value===today()?'برنامهٔ امروز':'روز انتخاب‌شده'),el('h2','',dayName(value)));
+    const progress=el('progress');progress.max=items.length||1;progress.value=done;
+    progress.setAttribute('aria-label','پیشرفت روز');
+    cover.append(el('small','',items.length?num(done)+' از '+num(items.length)+' برنامه انجام شده':'برنامه‌ای برای نمایش نیست'),progress);
+    const heading=el('div','nv-panel-title'),list=el('div','nv-day-list');
+    heading.append(el('strong','','برنامه‌های روز'),button('مشاهدهٔ همه',()=>openDay(value)));
+    for(const item of items){
+      const row=el('div','nv-entry'+(item.done?' completed':'')),check=el('input');
+      check.type='checkbox';check.checked=item.done;check.disabled=state.busy;
+      check.setAttribute('aria-label','انجام‌شده: '+item.title);check.onchange=()=>toggleItem(item,check.checked);
+      const detail=button('',()=>openEdit(item.source,item.id));
+      detail.append(el('strong','',item.title),el('small','',(kinds[item.kind]?.[0]||'برنامه')+'  ·  '+(item.all_day?'تمام روز':num(item.start_time)+' تا '+num(item.end_time))));
+      detail.title='ویرایش '+item.title;row.style.setProperty('--item-color',color(item));row.append(check,detail);list.append(row);
+    }
+    if(!items.length)list.append(el('p','',state.search||prefs.hiddenKinds.length||!prefs.showDone?'برنامه‌ای با این فیلترها پیدا نشد.':'برای این روز هنوز برنامه‌ای ثبت نکرده‌اید.'));
+    panel.append(cover,heading,list,button('＋ افزودن به این روز',()=>openComposer(value),'nv-add-day'));return panel;
+  }
   function render(){
     window.CalendarExtras?.release();
-    const focused=document.activeElement?.id,preferencesOpen=root.querySelector('.uc-preferences')?.open;root.replaceChildren();const header=el('header','uc-header'),intro=el('div');intro.append(el('span','uc-eyebrow','برنامه‌های من'),el('h1','','تقویم جامع'),el('p','','کارها، جلسات، درس‌ها و موعدها؛ همه در یک تقویم شمسی.'));header.append(intro,button('＋ کار / برنامهٔ جدید',()=>openComposer(state.anchor),'uc-primary'));root.append(header);
+    const focused=document.activeElement?.id,preferencesOpen=root.querySelector('.uc-preferences')?.open;
+    const toolsOpen=root.querySelector('.nv-tools')?.open;
+    root.replaceChildren();
+    const header=el('header','uc-header'),intro=el('div');
+    intro.append(el('h1','','تقویم من'));
+    const filters=el('details','nv-tools'),summary=el('summary','',state.search||prefs.hiddenKinds.length||!prefs.showDone?'فیلتر فعال':'ابزارها');
+    summary.title='جستجو، رفتن به تاریخ و تنظیم تقویم';
+    filters.open=!!toolsOpen;
+    header.append(intro,filters,button('＋ برنامهٔ جدید',()=>openComposer(state.anchor),'uc-primary'));
+    filters.append(summary);
+    root.append(header);
     const toolbar=el('div','uc-toolbar'),views=el('div','uc-views');views.setAttribute('aria-label','نمای تقویم');for(const [value,label]of Object.entries(viewNames)){const b=button(label,()=>setView(value),state.view===value?'active':'');b.setAttribute('aria-pressed',String(state.view===value));views.append(b)}
     const navigation=el('div','uc-navigation');const prev=button('→',()=>shift(-1)),next=button('←',()=>shift(1));prev.setAttribute('aria-label','بازهٔ قبل');next.setAttribute('aria-label','بازهٔ بعد');navigation.append(prev,button('امروز',()=>{state.anchor=today();load()}),next);toolbar.append(views,navigation);root.append(toolbar);
-    const tools=el('div','uc-tools'),jumpLabel=el('label','','رفتن به تاریخ'),jump=el('input');jump.type='date';jump.id='ucJumpDate';jump.value=state.anchor;jump.onchange=()=>{if(jump.value){state.anchor=jump.value;load()}};jumpLabel.append(jump);const search=el('input');search.type='search';search.id='ucSearch';search.placeholder='جستجو در برنامه‌های این بازه…';search.setAttribute('aria-label','جستجو در برنامه‌ها');search.value=state.search;search.oninput=()=>{const start=search.selectionStart;state.search=search.value;render();const replacement=document.getElementById('ucSearch');replacement.focus();if(start!==null)replacement.setSelectionRange?.(start,start)};tools.append(jumpLabel,search);const settings=preferences();settings.open=!!preferencesOpen;root.append(tools,settings);
+    const tools=el('div','uc-tools'),jumpLabel=el('label','','رفتن به تاریخ'),jump=el('input');jump.type='date';jump.id='ucJumpDate';jump.value=state.anchor;jump.onchange=()=>{if(jump.value){state.anchor=jump.value;load()}};jumpLabel.append(jump);const search=el('input');search.type='search';search.id='ucSearch';search.placeholder='جستجو در برنامه‌های این بازه…';search.setAttribute('aria-label','جستجو در برنامه‌ها');search.value=state.search;search.oninput=()=>{const start=search.selectionStart;state.search=search.value;render();const replacement=document.getElementById('ucSearch');replacement.focus();if(start!==null)replacement.setSelectionRange?.(start,start)};tools.append(jumpLabel,search);const settings=preferences();settings.open=!!preferencesOpen;const drawer=el('div','nv-drawer');drawer.append(tools,settings);filters.append(drawer);
     if(state.error){const error=el('div','uc-error');error.setAttribute('role','alert');error.append(el('span','',state.error),button('تلاش دوباره',load));root.append(error)}
     const {from,to}=range(),p=jalali(state.anchor),title=el('div','uc-range-title');let label=state.view==='day'?dayName(state.anchor):state.view==='week'?`${faDateLabel(from)} تا ${faDateLabel(to)}`:state.view==='year'?`سال ${num(p.year)}`:state.view==='quarter'?`${['بهار','تابستان','پاییز','زمستان'][Math.floor((p.month-1)/3)]} ${num(p.year)}`:monthName(state.anchor);
-    const count=state.entries.filter(item=>item.date<=to&&item.end_date>=from&&visible(item)).length;title.append(el('h2','',label),el('span','',`${num(count)} آیتم در این بازه`));root.append(title);
+    const count=state.entries.filter(item=>item.date<=to&&item.end_date>=from&&visible(item)).length;title.append(el('h2','',label),el('span','',`${num(count)} برنامه`));navigation.prepend(title);
     const content=el('div','uc-content');if(state.view==='month')content.append(monthGrid(p.year,p.month));
     else if(state.view==='year'||state.view==='quarter'){
       const months=el('div','uc-multi-month'),begin=state.view==='year'?1:Math.floor((p.month-1)/3)*3+1;for(let month=begin;month<begin+(state.view==='year'?12:3);month++){const section=el('section','uc-mini-month');section.append(button(monthName(first(p.year,month)),()=>{state.anchor=first(p.year,month);setView('month')},'uc-month-title'),monthGrid(p.year,month,true));months.append(section)}content.append(months)
@@ -73,7 +112,7 @@
     }else{
       const items=dayItems(state.anchor),list=el('div','uc-day-agenda');if(!items.length)list.append(el('p','uc-empty','برای این روز برنامه‌ای ثبت نشده است.'));for(const item of items)list.append(agendaItem(item,state.anchor,false));list.append(button('مدیریت برنامهٔ این روز',()=>openDay(state.anchor),'uc-primary'));content.append(list)
     }
-    root.append(content,el('p','uc-help','روی هر روز بزنید تا همهٔ آیتم‌ها را ببینید، انجام‌شده کنید یا تغییر دهید.'));window.PersianUI?.scan(root);if(focused==='ucSearch')document.getElementById(focused)?.focus();
+    const layout=el('div','nv-layout');layout.append(content);if(state.view==='month')layout.append(dayPanel());root.append(layout);window.PersianUI?.scan(root);if(focused==='ucSearch')document.getElementById(focused)?.focus();
   }
   function conflicts(value){const timed=dayItems(value).filter(item=>!item.all_day&&!item.done);let count=0;for(let i=0;i<timed.length;i++)for(let j=i+1;j<timed.length;j++)if(`${timed[i].date}T${timed[i].start_time}`<`${timed[j].end_date}T${timed[j].end_time}`&&`${timed[j].date}T${timed[j].start_time}`<`${timed[i].end_date}T${timed[i].end_time}`)count++;return count}
   async function openDay(value,create=false,seed={}){
@@ -81,7 +120,7 @@
     state.initial=create?seed:{};
     state.referencesLoading=!(state.referencesAt&&Date.now()-state.referencesAt<60000);
     const references=!state.referencesLoading?Promise.resolve():Promise.all([apiFetch('/api/projects'),apiFetch('/api/modules/academic/items')]).then(([projects,courses])=>{state.projects=projects;state.courses=courses.items;state.referencesAt=Date.now();state.referencesError='';}).catch(error=>{state.projects||=[];state.courses||=[];state.referencesError=error.message||'دریافت درس‌ها انجام نشد.';}).finally(()=>{state.referencesLoading=false;});
-    state.anchor=value;window.DateContext?.set(value,'calendar');
+    const changed=state.anchor!==value;state.anchor=value;window.DateContext?.set(value,'calendar');if(changed&&!document.getElementById('calendar').classList.contains('hidden'))load();
     if(state.dialog?.open){state.selected=value;state.editing=seed.directItem||(create?'new':null);state.draft=null;state.message='';renderDay();await Promise.all([ensureDay(value),references]);renderDay();return}
     state.dialog?.remove();
     AppOverlays.closeAll();const dialog=el('dialog','uc-day-dialog');dialog.id='calendarDayDialog';dialog.setAttribute('aria-label','برنامهٔ روز');state.dialog=dialog;state.selected=value;state.editing=seed.directItem||((create||window.NoavaDrafts?.read('calendar:new:'+value))?'new':null);state.draft=null;state.message='';document.body.append(dialog);dialog.addEventListener('close',()=>{if(state.dialog===dialog){state.dialog=null;state.selected=null;state.editing=null;state.draft=null}dialog.remove()});dialog.addEventListener('cancel',event=>{event.preventDefault();if(!state.busy)dialog.close()});let outside=false;const isOutside=e=>{const r=dialog.getBoundingClientRect();return e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};dialog.addEventListener('pointerdown',e=>{outside=isOutside(e)});dialog.addEventListener('click',e=>{if(outside&&isOutside(e)&&!state.busy)dialog.close();outside=false});renderDay();dialog.showModal();await Promise.all([ensureDay(value),references]);if(state.dialog===dialog&&dialog.open)renderDay();
@@ -89,14 +128,14 @@
   async function ensureDay(value){if(value>=state.from&&value<=state.to)return;try{const result=await apiFetch(`/api/calendar?from=${value}&to=${value}`),map=new Map(state.entries.map(item=>[item.key,item]));result.entries.forEach(item=>map.set(item.key,item));state.entries=[...map.values()]}catch(error){state.message=error.message||'دریافت روز انجام نشد.'}}
   async function mutate(action,message){
     if(state.busy)return;state.busy=true;const owner=state.dialog;state.message='';renderDay();
-    try{const result=await action();await load();if(document.querySelector('.page:not(.hidden)')?.id!=='calendar')window.NovaFastUI?.scheduleVisibleRefresh();if(owner===state.dialog&&owner?.open){if(state.directEdit){owner.close();return;}await ensureDay(state.selected);state.editing=null;state.draft=null;state.message=result?.warning||message}}
+    try{const result=await action();await load();if(document.querySelector('.page:not(.hidden)')?.id!=='calendar')window.NovaFastUI?.scheduleVisibleRefresh();if(owner===state.dialog&&owner?.open){if(state.directEdit){owner.close();return;}await ensureDay(state.selected);state.editing=null;state.initial={};state.draft=null;state.message=result?.warning||message}}
     catch(error){if(owner===state.dialog)state.message='ذخیره انجام نشد: '+(error.message||'دوباره تلاش کنید.')}
     finally{state.busy=false;render();if(state.dialog?.open)renderDay()}
   }
   async function toggleItem(item,done){
     if(state.busy)return;state.busy=true;const old=item.done;item.done=done;render();if(state.dialog?.open)renderDay();
     try{await apiFetch(`/api/calendar/${item.source}/${encodeURIComponent(item.id)}`,{method:'PATCH',body:JSON.stringify({done,...(item.occurrence_date?{occurrence_date:item.occurrence_date}:{})})});window.NovaFastUI?.scheduleVisibleRefresh();}
-    catch(error){item.done=old;state.message='ذخیره انجام نشد: '+error.message;}
+    catch(error){item.done=old;state.message='ذخیره انجام نشد: '+error.message;if(!state.dialog?.open)showToast('تغییر ثبت نشد',error.message);}
     finally{state.busy=false;render();if(state.dialog?.open)renderDay();}
   }
   function agendaItem(item,value,editable=true){
@@ -117,11 +156,11 @@
     window.CalendarExtras?.release();
     const dialog=state.dialog;if(!dialog?.isConnected)return;const value=state.selected;dialog.replaceChildren();const head=el('header','uc-dialog-head'),caption=el('div');caption.append(el('span','uc-eyebrow','برنامهٔ روز'),el('h2','',dayName(value)));const close=button('×',()=>dialog.close(),'uc-close');close.setAttribute('aria-label','بستن برنامهٔ روز');head.append(caption,close);dialog.append(head);
     if(state.directEdit&&state.editing){caption.replaceChildren(el('span','uc-eyebrow','ویرایش مستقیم'),el('h2','',state.editing.title));dialog.setAttribute('aria-label','ویرایش '+state.editing.title);if(state.editing.recurrence)dialog.append(el('p','uc-form-hint','این فرم مشخصات مجموعهٔ تکرارشونده را ویرایش می‌کند.'));if(state.message)dialog.append(el('p','uc-status',state.message));dialog.append(editor(state.editing));dialog.querySelectorAll('button,input,select,textarea').forEach(control=>{if(state.busy)control.disabled=true});close.disabled=state.busy;window.PersianUI?.scan(dialog);if(!state.busy)dialog.querySelector('[name=title]')?.focus();return;}
-    const nav=el('div','uc-dialog-nav');nav.append(button('→ روز قبل',()=>openDay(add(value,-1))),button('روز بعد ←',()=>openDay(add(value,1))),button('＋ آیتم جدید',()=>{state.editing='new';state.draft=null;state.message='';renderDay()},'uc-primary'));dialog.append(nav);
+    const nav=el('div','uc-dialog-nav');nav.append(button('→ روز قبل',()=>openDay(add(value,-1))),button('روز بعد ←',()=>openDay(add(value,1))),button('＋ آیتم جدید',()=>{state.editing='new';state.initial={};state.draft=null;state.message='';renderDay()},'uc-primary'));dialog.append(nav);
     if(state.message){const status=el('p','uc-status',state.message);status.setAttribute('role','status');dialog.append(status)}
     const overlap=conflicts(value);if(overlap)dialog.append(el('p','uc-conflict',`${num(overlap)} تداخل زمانی بین برنامه‌های انجام‌نشده وجود دارد.`));
     const list=el('div','uc-dialog-list'),items=dayItems(value,true);if(!items.length)list.append(el('p','uc-empty','برای این روز هنوز آیتمی ثبت نشده است.'));if(items.length!==dayItems(value).length)dialog.append(el('p','uc-form-hint','این پنجره همهٔ آیتم‌های روز را، مستقل از فیلترهای نمای تقویم، نشان می‌دهد.'));items.forEach(item=>list.append(agendaItem(item,value)));dialog.append(list);
-    if(state.editing)dialog.append(editor(state.editing==='new'?null:state.editing));
+    if(state.editing){dialog.insertBefore(editor(state.editing==='new'?null:state.editing),list);nav.hidden=true;}
     dialog.querySelectorAll('button,input,select,textarea').forEach(control=>{if(state.busy)control.disabled=true});close.disabled=false;window.PersianUI?.scan(dialog);if(state.editing&&!state.busy)dialog.querySelector('[name=title]')?.focus();
   }
   function editor(item){
@@ -132,7 +171,7 @@
     const allDay=el('label','uc-check-label'),check=el('input');check.type='checkbox';check.name='all_day';check.checked=values.all_day??true;allDay.append(check,document.createTextNode('بدون ساعت مشخص'));
     const multiLabel=el('label','uc-check-label'),multi=el('input');multi.type='checkbox';multi.name='multiple_days';multi.checked=!!(values.end_date&&values.end_date>(values.date||state.selected));multiLabel.append(multi,document.createTextNode('برنامه چندروزه است'));
     grid.append(allDay,multiLabel,field('start_time','از ساعت','time',values.start_time||'09:00'),field('end_time','تا ساعت','time',values.end_time||'10:00'),field('end_date','آخرین روز این برنامه','date',values.end_date||values.date||state.selected));
-    form.append(el('p','uc-form-intro','روز انجام یا برگزاری را مشخص کنید. برای برنامهٔ تکرارشونده، این تاریخ اولین نوبت است.'),grid,field('description','توضیحات (اختیاری)','textarea',values.description||''));
+    form.append(el('p','uc-form-intro',state.initial?.notice||'روز انجام یا برگزاری را مشخص کنید. برای برنامهٔ تکرارشونده، این تاریخ اولین نوبت است.'),grid,field('description','توضیحات (اختیاری)','textarea',values.description||''));
     const extra=CalendarExtras.fields(form,grid,inputs,values,field);
     const links=el('details','uc-extra-settings');links.open=!!(values.course_id||values.project_id);links.append(el('summary','','درس یا پروژهٔ مرتبط (اختیاری)'));const linksGrid=el('div','uc-form-grid');linksGrid.append(field('course_id','درس مرتبط','select',values.course_id||'',[['','بدون درس'],...(state.courses||[]).map(c=>[c.id,c.title])]));
     if(!item||['task','event'].includes(item.source))grid.append(field('project_id','پروژه مرتبط','select',values.project_id||'',[['','بدون پروژه'],...(state.projects||[]).map(p=>[p.id,p.name])]));links.append(linksGrid);form.append(links);
@@ -160,8 +199,8 @@
     },'uc-primary');courseSave.disabled=!!state.referencesLoading;addCourse.append(courseLabel,courseError,courseSave);links.append(addCourse);
     if(item)form.append(CalendarExtras.attachments(item));
     const hint=el('p','uc-form-hint','با تغییر تاریخ، آیتم به روز انتخاب‌شده منتقل می‌شود.');if(item?.recurrence)hint.textContent='ویرایش این فرم روی کل مجموعهٔ تکرار اعمال می‌شود. برای انجام یا حذف فقط یک نوبت، از دکمه‌های همان نوبت استفاده کنید.';if(item?.source==='event'&&['meeting','religious'].includes(item.kind))hint.textContent+=' اطلاعات تخصصی این مورد در بخش خودش حفظ می‌شود.';form.append(hint);
-    const draft=window.NoavaDrafts?.bind(form,'calendar:'+(item?item.source+':'+item.id:'new:'+state.selected+(values.project_id?':project:'+values.project_id:'')+(values.parent_task_id?':parent:'+values.parent_task_id:'')));
-    const error=el('p','uc-form-error');error.setAttribute('role','alert');const actions=el('div','uc-form-actions'),save=el('button','uc-primary',item?'ذخیره تغییرات':'ثبت برنامه');save.type='submit';actions.append(save,button('انصراف',()=>{draft?.clear();if(state.directEdit){state.dialog?.close();return;}state.editing=null;state.draft=null;renderDay()}));form.append(error,actions);
+    const draft=state.initial?.capture?null:window.NoavaDrafts?.bind(form,'calendar:'+(item?item.source+':'+item.id:'new:'+state.selected+(values.project_id?':project:'+values.project_id:'')+(values.parent_task_id?':parent:'+values.parent_task_id:'')));
+    const error=el('p','uc-form-error');error.setAttribute('role','alert');const actions=el('div','uc-form-actions'),save=el('button','uc-primary',item?'ذخیره تغییرات':'ثبت برنامه');save.type='submit';actions.append(save,button('انصراف',()=>{draft?.clear();if(state.directEdit){state.dialog?.close();return;}state.initial={};state.editing=null;state.draft=null;renderDay()}));form.append(error,actions);
     const sync=()=>{const timed=!check.checked;for(const key of ['start_time','end_time']){inputs[key].disabled=!timed;inputs[key].required=timed;inputs[key].closest('label').hidden=!timed;}const single=item?item.source!=='event':['task','homework','project','goal'].includes(inputs.kind.value);multiLabel.hidden=single;multi.disabled=single;const spanning=!single&&multi.checked;inputs.end_date.closest('label').hidden=!spanning;inputs.end_date.disabled=!spanning;inputs.end_date.required=spanning;if(!spanning)inputs.end_date.value=inputs.date.value;};check.onchange=multi.onchange=sync;inputs.kind.onchange=sync;let previousDate=inputs.date.value;inputs.date.onchange=()=>{if(inputs.date.value){const duration=(Date.parse(inputs.end_date.value)-Date.parse(previousDate))/86400000;if(multi.checked&&Number.isFinite(duration)&&duration>=0)inputs.end_date.value=add(inputs.date.value,duration);previousDate=inputs.date.value}sync()};sync();
     if(item&&['task','project','outcome'].includes(item.source))inputs.kind.disabled=true;
     extra.sync?.();

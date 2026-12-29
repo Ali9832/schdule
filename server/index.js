@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import OpenAI from 'openai'
+import { registerEventCapture } from './event-capture.js'
 import { createLocalStore } from './local-store.js'
 import { registerCalendar, normalizeCalendarState } from './calendar.js'
 import { registerCalendarAttachments } from './calendar-attachments.js'
@@ -30,6 +31,9 @@ import { startupFailure } from './startup-errors.js'
 import { obligationSummary } from './finance-obligations.js'
 import { createUserRefreshGate } from './user-refresh-gate.js'
 import { registerCalendarCarryForward, memoryCarryForward, postgresCarryForward } from './calendar-carry-forward.js'
+import {registerCalendarBatch,memoryCalendarBatch,postgresCalendarBatch} from './calendar-batch.js'
+import {syncCanonicalCollections,syncSpiritualLegacy} from './canonical-sync.js'
+import {memoryPlannerStorage,postgresPlannerStorage,registerPlannerStorage} from './planner-storage.js'
 
 dotenv.config()
 
@@ -236,6 +240,10 @@ const dateOffset = (days) => addDays(days)
 const id = () => crypto.randomUUID()
 // Persist before sending responses, including lazy initialization during reads.
 app.addHook('onSend', async (request,reply) => {
+  if(request.method==='DELETE'&&reply.statusCode<400&&request.user?.id){
+    const removed=request.url.split('?')[0].match(/^\/api\/(tasks|events|projects|goals|v11\.7\/outcomes)\/([^/]+)$/)
+    if(removed){const source={tasks:'task',events:'event',projects:'project',goals:'outcome','v11.7/outcomes':'outcome'}[removed[1]];await plannerStorage.afterDelete(request.user.id,source,decodeURIComponent(removed[2])).catch(error=>request.log.warn({err:error},'Deferred orphan cleanup; available from settings'))}
+  }
   if (!hasDatabase) localStore?.save(memory)
   if(hasDatabase&&request.user?.id&&!['GET','HEAD','OPTIONS'].includes(request.method)&&reply.statusCode<400)canonicalRefresh.invalidate(request.user.id)
 })
@@ -1263,59 +1271,7 @@ async function ensureV11CanonicalData(userId) {
 async function syncV11CanonicalData(userId) {
   if (!hasDatabase) { ensureMemoryV11(); return }
   const [tasks, projects, events, life] = await Promise.all([listTasks(userId), listProjects(userId), listEvents(userId), getLifeData(userId)])
-  const areaNames = new Map(V11_AREA_DEFAULTS)
-  tasks.forEach((t)=>{ if(t.category) areaNames.set(t.category,'◫') })
-  ;(life.goals||[]).forEach((g)=>{ if(g.area) areaNames.set(g.area,'🎯') })
-  for (const [name, icon] of areaNames.entries()) {
-    await app.pg.query(`INSERT INTO areas (id,user_id,name,icon) VALUES ($1,$2,$3,$4) ON CONFLICT (user_id,name) DO NOTHING`, [id(), userId, name, icon])
-  }
-  const { rows: areaRows } = await app.pg.query('SELECT * FROM areas WHERE user_id=$1', [userId])
-  const areaByName = new Map(areaRows.map((a)=>[a.name,a]))
-
-  // Canonicalize task -> Area in one SQL statement; copy only the small metadata map row-by-row.
-  await app.pg.query(`UPDATE tasks t SET area_id=a.id FROM areas a WHERE t.user_id=$1 AND a.user_id=$1 AND t.area_id IS NULL AND a.name=t.category`, [userId])
-  for (const [taskId, meta] of Object.entries(life.execution?.task_meta || {})) {
-    await app.pg.query(`UPDATE tasks SET context=CASE WHEN context='' THEN $1 ELSE context END,
-      energy=CASE WHEN energy='' THEN $2 ELSE energy END, waiting_on=CASE WHEN waiting_on='' THEN $3 ELSE waiting_on END,
-      resume_note=CASE WHEN resume_note='' THEN $4 ELSE resume_note END, source_meeting_id=COALESCE(source_meeting_id,$5)
-      WHERE id=$6 AND user_id=$7`, [meta.context||'', meta.energy||'', meta.waiting_on||'', meta.resume_note||'', meta.source_meeting_id||null, taskId, userId])
-  }
-  for (const project of projects) {
-    const related = tasks.filter((t)=>t.project_id===project.id)
-    const areaId = project.area_id || areaByName.get(related.find((t)=>t.category)?.category || 'کار و پروژه')?.id || null
-    await app.pg.query(`UPDATE projects SET area_id=COALESCE(area_id,$1), outcome=CASE WHEN outcome='' THEN $2 ELSE outcome END,
-      lifecycle_status=CASE WHEN lifecycle_status IS NULL OR lifecycle_status='' THEN $3 ELSE lifecycle_status END,
-      last_touched_at=COALESCE(last_touched_at,created_at,NOW()) WHERE id=$4 AND user_id=$5`,
-      [areaId, project.description||'', project.status==='paused'?'incubating':project.status==='done'?'archived':'active', project.id, userId])
-  }
-
-  for (const goal of life.goals || []) {
-    await app.pg.query(`INSERT INTO outcomes (id,user_id,title,area_id,status,target_value,current_value,unit,due_date,next_action,note,metric_name,baseline_value,target_direction,review_at,measurement_note,created_at,updated_at)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
-      ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title,area_id=EXCLUDED.area_id,status=EXCLUDED.status,target_value=EXCLUDED.target_value,current_value=EXCLUDED.current_value,unit=EXCLUDED.unit,due_date=EXCLUDED.due_date,next_action=EXCLUDED.next_action,note=EXCLUDED.note,metric_name=EXCLUDED.metric_name,baseline_value=EXCLUDED.baseline_value,target_direction=EXCLUDED.target_direction,review_at=EXCLUDED.review_at,measurement_note=EXCLUDED.measurement_note,updated_at=EXCLUDED.updated_at`,
-      [goal.id||id(),userId,goal.title,areaByName.get(goal.area)?.id||null,goal.status||'active',goal.target_value||0,goal.current_value||0,goal.unit||'',goal.due_date||null,goal.next_action||'',goal.note||'',goal.metric_name||'',goal.baseline_value||0,goal.target_direction||'increase',goal.review_at||null,goal.measurement_note||'',goal.created_at||new Date().toISOString(),goal.updated_at||new Date().toISOString()])
-  }
-  for (const habit of life.habits || []) {
-    const rid = habit.id || id()
-    await app.pg.query(`INSERT INTO routines (id,user_id,title,area_id,routine_type,description,target_weekly,status,color,created_at,updated_at)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-      ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title,routine_type=EXCLUDED.routine_type,description=EXCLUDED.description,target_weekly=EXCLUDED.target_weekly,status=EXCLUDED.status,color=EXCLUDED.color,updated_at=EXCLUDED.updated_at`,
-      [rid,userId,habit.title,areaByName.get('شخصی')?.id||null,habit.routine_type||'general',habit.description||'',habit.target_weekly||1,habit.status||'active',habit.color||'#7165f3',habit.created_at||new Date().toISOString(),habit.updated_at||new Date().toISOString()])
-    for (const [logDate, value] of Object.entries(habit.logs||{})) {
-      await app.pg.query(`INSERT INTO routine_logs (id,user_id,routine_id,log_date,value) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (user_id,routine_id,log_date) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()`,[id(),userId,rid,logDate,Boolean(value)])
-    }
-  }
-  for (const idea of life.ideas || []) {
-    await app.pg.query(`INSERT INTO resources (id,user_id,title,area_id,resource_type,status,note,created_at,updated_at) VALUES ($1,$2,$3,$4,'idea',$5,$6,$7,$8)
-      ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title,area_id=COALESCE(resources.area_id,EXCLUDED.area_id),note=CASE WHEN resources.note='' THEN EXCLUDED.note ELSE resources.note END,updated_at=GREATEST(resources.updated_at,EXCLUDED.updated_at)`,
-      [idea.id||id(),userId,idea.title,areaByName.get(idea.area)?.id||null,idea.status==='archived'?'archived':'backlog',idea.description||idea.note||'',idea.created_at||new Date().toISOString(),idea.updated_at||new Date().toISOString()])
-  }
-  for (const event of events.filter((e)=>e.type==='meeting')) {
-    const details = parseMeetingNotesV11(event.notes)
-    await app.pg.query(`INSERT INTO meeting_details (event_id,user_id,area_id,participants,agenda,pre_read,summary,decisions,action_items,waiting_items,next_meeting_at)
-      VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8::jsonb,$9::jsonb,$10::jsonb,$11)
-      ON CONFLICT (event_id) DO NOTHING`, [event.id,userId,event.area_id||null,JSON.stringify(details.participants),details.agenda,details.pre_read,details.summary,JSON.stringify(details.decisions),JSON.stringify(details.action_items),JSON.stringify(details.waiting_items),details.next_meeting_at])
-  }
+  await syncCanonicalCollections(app.pg,userId,{tasks,projects,events,life,defaults:V11_AREA_DEFAULTS,parseMeeting:parseMeetingNotesV11,id})
 }
 
 function v11AreaForName(areas, name) { return areas.find((a)=>a.name===name) || null }
@@ -1382,6 +1338,24 @@ async function getV11Canonical(userId) {
   const links=v11DerivedLinks({tasks,projects,events:normalizedEvents,areas,explicit:explicitLinks})
   const meetings=normalizedEvents.filter((e)=>e.type==='meeting').map((e)=>({...e,details:meetingDetails[e.id]||parseMeetingNotesV11(e.notes)}))
   return { areas,tasks,projects,outcomes,routines,events:normalizedEvents,meetings,resources,links,execution }
+}
+
+// Calendar and routine callers do not need the full cross-module graph or resources.
+async function getCalendarSources(userId){
+  if(!hasDatabase)return getV11Canonical(userId)
+  await ensureV11CanonicalData(userId)
+  const [tasks,projects,events,goals]=await Promise.all([listTasks(userId),listProjects(userId),listEvents(userId),app.pg.query('SELECT * FROM outcomes WHERE user_id=$1 ORDER BY updated_at DESC',[userId])])
+  return {tasks,projects,events,outcomes:goals.rows}
+}
+async function getCalendarMetadata(userId){
+  if(!hasDatabase)return memory.execution?.calendar||{}
+  return (await app.pg.query("SELECT data#>'{execution,calendar}' AS calendar FROM user_life_data WHERE user_id=$1",[userId])).rows[0]?.calendar||{}
+}
+async function listRoutineRecords(userId,metadataOnly=false){
+  if(!hasDatabase){const rows=(await getV11Canonical(userId)).routines||[];return metadataOnly?rows.map(({logs,...r})=>r):rows}
+  await ensureV11CanonicalData(userId)
+  if(metadataOnly)return (await app.pg.query('SELECT * FROM routines WHERE user_id=$1 ORDER BY created_at',[userId])).rows
+  return (await app.pg.query(`SELECT r.*,COALESCE(jsonb_object_agg(rl.log_date::text,rl.value) FILTER (WHERE rl.log_date IS NOT NULL),'{}'::jsonb) AS logs FROM routines r LEFT JOIN routine_logs rl ON rl.routine_id=r.id AND rl.user_id=$1 WHERE r.user_id=$1 GROUP BY r.id ORDER BY r.created_at`,[userId])).rows
 }
 
 function v11EntityMap(data,type){
@@ -1648,7 +1622,7 @@ for(const p of data.projects){if(!p.due_date||p.lifecycle_status==='archived'||!
 for(const o of data.outcomes||[]){if(!o.due_date||o.status==='done'||!v115InRange(o.due_date,from,to))continue;entries.push({id:`outcome-deadline-${o.id}`,entity_id:o.id,source_type:'outcome',type:'outcome_deadline',title:`موعد هدف: ${o.title}`,start_at:`${o.due_date}T23:20:00`,end_at:`${o.due_date}T23:30:00`,all_day:true,area_id:o.area_id||null,area_name:areaMap.get(o.area_id)||''})}
 entries.sort((a,b)=>String(a.start_at).localeCompare(String(b.start_at)));const conflicts=v115FindConflicts(entries),todayCount=entries.filter(e=>v115EntryDate(e)===todayIso).length,meetings=entries.filter(e=>e.type==='meeting').length,deadlines=entries.filter(e=>['deadline','project_deadline','outcome_deadline'].includes(e.type)).length,focusBlocks=entries.filter(e=>e.type==='focus').length;const unscheduled=data.tasks.filter(t=>t.status!=='done'&&!t.due_date&&!String(t.waiting_on||'').trim()).slice(0,20).map(t=>({id:t.id,title:t.title,project_id:t.project_id||null,project_name:projectMap.get(t.project_id)||'',context:t.context||'',energy:t.energy||'',estimate_minutes:t.estimate_minutes||0}));return {stage:'V11.5',range:{from,to},entries,unscheduled,summary:{today_count:todayCount,range_count:entries.length,meetings,deadlines,focus_blocks:focusBlocks,conflicts},references:{projects:data.projects.map(p=>({id:p.id,name:p.name,lifecycle_status:p.lifecycle_status})),areas:data.areas.map(a=>({id:a.id,name:a.name}))},generated_at:new Date().toISOString()}}
 app.get('/api/v11.5/schedule',async(request)=>v115SchedulePayload(request.user.id,request.query||{}))
-registerCalendarAttachments(app,{canonical:getV11Canonical,store:{
+registerCalendarAttachments(app,{canonical:getCalendarSources,store:{
   async list(userId,source,entityId){
     if(hasDatabase)return (await app.pg.query('SELECT id,name,type,size,created_at FROM calendar_attachments WHERE user_id=$1 AND source=$2 AND entity_id=$3 ORDER BY created_at',[userId,source,entityId])).rows
     return Object.values(memory.calendar_attachments||{}).filter(row=>row.user_id===userId&&row.source===source&&row.entity_id===entityId)
@@ -1667,7 +1641,10 @@ registerCalendarAttachments(app,{canonical:getV11Canonical,store:{
   }
 }})
 registerCalendarCarryForward(app,(userId,items)=>hasDatabase ? postgresCarryForward(app.pg)(userId,items) : memoryCarryForward(()=>memory)(userId,items))
-const calendarService=registerCalendar(app,{canonical:getV11Canonical,life:getLifeData,saveLife:persistLifeData,createTask,updateTask,createProject,updateProject,createEvent,updateEvent,deleteEvent,
+registerCalendarBatch(app,(userId,action,items)=>hasDatabase?postgresCalendarBatch(app.pg)(userId,action,items):memoryCalendarBatch(()=>memory)(userId,action,items))
+const plannerStorage=hasDatabase?postgresPlannerStorage(app.pg):memoryPlannerStorage(()=>memory)
+registerPlannerStorage(app,plannerStorage)
+const calendarService=registerCalendar(app,{canonical:getCalendarSources,calendarState:getCalendarMetadata,life:getLifeData,saveLife:persistLifeData,createTask,updateTask,createProject,updateProject,createEvent,updateEvent,deleteEvent,
   removeAttachments:async(userId,source,entityId)=>{
     if(hasDatabase){await app.pg.query('DELETE FROM calendar_attachments WHERE user_id=$1 AND source=$2 AND entity_id=$3',[userId,source,entityId]);return}
     for(const [key,row] of Object.entries(memory.calendar_attachments||{}))if(row.user_id===userId&&row.source===source&&row.entity_id===entityId)delete memory.calendar_attachments[key]
@@ -2116,7 +2093,7 @@ app.delete('/api/goals/:id', { schema: { params: idParamsSchema } }, async (requ
   return { ok: true }
 })
 
-app.get('/api/habits', async (request) => (await getV11Canonical(request.user.id)).routines || [])
+app.get('/api/habits', async (request) => listRoutineRecords(request.user.id,request.query?.metadata==='1'))
 app.post('/api/habits', { schema: { body: { ...habitBodySchema, required: ['title'] } } }, async (request, reply) => {
   try {
     const items = await updateLifeCollection(request.user.id, 'habits', request.body || {})
@@ -2692,13 +2669,7 @@ function v1111EnsureMemorySeed(lifeArg){
 async function v1111EnsureCanonicalSources(userId){
   const life=await getLifeData(userId);
   if(!hasDatabase){ v1111EnsureMemorySeed(life); return; }
-  const areaRes=await app.pg.query("SELECT id FROM areas WHERE user_id=$1 AND name='معنوی' LIMIT 1",[userId]);
-  const areaId=areaRes.rows[0]?.id||null;
-  for(const item of (life.modules?.spiritual||[])){
-    await app.pg.query(`INSERT INTO routines (id,user_id,title,area_id,routine_type,description,target_weekly,status,color,created_at,updated_at)
-      VALUES ($1,$2,$3,$4,'spiritual',$5,7,'active','#765fd3',$6,NOW()) ON CONFLICT (id) DO NOTHING`,[item.id||id(),userId,item.title||'روتین معنوی',areaId,item.note||'',item.created_at||new Date().toISOString()]);
-    if(item.done) await app.pg.query(`INSERT INTO routine_logs (id,user_id,routine_id,log_date,value) VALUES ($1,$2,$3,$4,TRUE) ON CONFLICT (user_id,routine_id,log_date) DO NOTHING`,[id(),userId,item.id,v1111Today()]);
-  }
+  await syncSpiritualLegacy(app.pg,userId,life.modules?.spiritual||[],v1111Today(),id);
 }
 async function v1111SpiritualDetails(userId){
   if(!hasDatabase){v1111EnsureMemorySeed();return memory.v11.spiritual_details||{}}
@@ -2856,6 +2827,8 @@ app.post('/api/v11.12/transactions', async (request, reply) => {
   await persistLifeData(request.user.id,{...life,finance:f}); return reply.code(201).send(await v1112Payload(request.user.id))
 })
 app.get('/api/v11.12/health', async ()=>({ok:true,stage:'V11.12',storage:hasDatabase?'postgresql':'memory',capabilities:['cash-flow-summary','accounts','transactions','budgets','financial-commitments','debt-register','commitment-to-task','commitment-to-calendar','semantic-finance-status'],now:new Date().toISOString()}))
+
+registerEventCapture(app, !deployedRuntime && !hasDatabase && process.env.HOST === '127.0.0.1')
 
 app.post('/api/assistant', async (request, reply) => {
   const message = String(request.body?.message || '').trim()

@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+const base=process.env.NOVA_BASE_URL||'http://127.0.0.1:3140';assert.ok(base.startsWith('http://127.0.0.1:'));
+const tabs=await(await fetch('http://127.0.0.1:9227/json/list')).json(),ws=new WebSocket(tabs.find(t=>t.type==='page'&&t.url.startsWith('http')).webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
+let seq=0;const pending=new Map(),paused=[];ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){pending.get(m.id)(m.result);pending.delete(m.id);}if(m.method==='Fetch.requestPaused')paused.push(m.params.requestId);};
+const send=(method,params={})=>new Promise(r=>{pending.set(++seq,r);ws.send(JSON.stringify({id:seq,method,params}));});
+async function ev(expression){const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;}
+async function until(expression){for(let i=0;i<160;i++){if(await ev(expression))return;await new Promise(r=>setTimeout(r,80));}throw Error('Timeout: '+expression);}
+let monitor;
+try{
+ await send('Page.bringToFront');await send('Page.enable');await send('Network.enable');await send('Network.setCacheDisabled',{cacheDisabled:true});await send('Network.setBypassServiceWorker',{bypass:true});await send('Fetch.enable',{patterns:[{urlPattern:'*b-titr-bold.woff2*',requestStage:'Request'}]});
+ monitor=(await send('Page.addScriptToEvaluateOnNewDocument',{source:`window.__fontFout=[];function frame(){if(document.body){const loaded=[...document.fonts].some(f=>f.family.replaceAll('"','')==='B Titr'&&f.status==='loaded');if(getComputedStyle(document.body).visibility==='visible'&&!loaded)window.__fontFout.push(performance.now());}requestAnimationFrame(frame);}requestAnimationFrame(frame);`})).identifier;
+ await send('Page.navigate',{url:base});await until('!!document.body&&document.documentElement.classList.contains("noava-font-loading")');
+ assert.ok(paused.length);assert.equal(await ev('getComputedStyle(document.body).visibility'),'hidden');assert.equal(await ev('document.getElementById("noavaFontStyles").media'),'');assert.equal(await ev('!!document.querySelector("link[rel=preload][as=font]")'),true);
+ await new Promise(r=>setTimeout(r,3500));assert.equal(await ev('getComputedStyle(document.body).visibility'),'hidden','No fallback flash even beyond the browser font-block period');
+ for(const requestId of paused.splice(0))await send('Fetch.continueRequest',{requestId});
+ await until('!document.documentElement.classList.contains("noava-font-loading")');assert.equal(await ev('getComputedStyle(document.body).visibility'),'visible');assert.equal(await ev('document.fonts.check(\'16px "B Titr"\')'),true);assert.deepEqual(await ev('window.__fontFout'),[],'No rendered frames using the fallback font');
+ await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:monitor});monitor=null;await send('Network.clearBrowserCache');await send('Page.navigate',{url:base+'/?font-failure-audit=1'});await until('document.documentElement.classList.contains("noava-font-loading")');assert.ok(paused.length);for(const requestId of paused.splice(0))await send('Fetch.failRequest',{requestId,errorReason:'Failed'});await until('!!document.body&&!document.documentElement.classList.contains("noava-font-loading")');assert.equal(await ev('getComputedStyle(document.body).visibility'),'visible','A failed font download must not permanently hide the app');
+ console.log('PASS initial blocking B Titr stylesheet/preload, delayed-font visibility gate, zero fallback-painted frames, and recovery on failed font download.');
+}finally{for(const requestId of paused)await send('Fetch.continueRequest',{requestId});await send('Fetch.disable');if(monitor)await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:monitor});await send('Page.navigate',{url:base});ws.close();}

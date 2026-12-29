@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+import Fastify from 'fastify'
+import {planCalendarBatch,memoryCalendarBatch,postgresCalendarBatch,registerCalendarBatch} from '../server/calendar-batch.js'
+const today='2026-11-28',now=today+'T09:00:00Z',user=randomUUID()
+function fixture(size=2){
+ const tasks=Array.from({length:size},()=>({id:randomUUID(),user_id:user,title:'Task',due_date:'2026-11-25',status:'todo'})),series={id:randomUUID(),user_id:user,title:'Series',start_at:'2026-11-23T09:00:00Z',end_at:'2026-11-23T10:00:00Z'},project={id:randomUUID(),user_id:user,due_date:'2026-11-24',status:'in_progress'},outcome={id:randomUUID(),user_id:user,due_date:'2026-11-24',status:'active'}
+ const calendar={['event:'+series.id]:{kind:'class',all_day:false,recurrence:{frequency:'daily',count:4},exceptions:{},results:{}}}
+ return {data:{tasks,events:[series],projects:[project],goals:[outcome],execution:{calendar,other:'preserve'},finance:{balance:987}},items:tasks.map(t=>({source:'task',id:t.id})),series,project,outcome}
+}
+const f=fixture(),seriesItems=[{source:'event',id:f.series.id,occurrence_date:'2026-11-23'},{source:'event',id:f.series.id,occurrence_date:'2026-11-24'}]
+const records={tasks:f.data.tasks,events:f.data.events,projects:f.data.projects,outcomes:f.data.goals}
+let plan=planCalendarBatch('not_done',seriesItems,records,f.data.execution.calendar,today,now);assert.equal(Object.keys(plan.patches['event:'+f.series.id].results).length,2);assert.equal(plan.result.applied_count,2)
+plan=planCalendarBatch('done',[...f.items,{source:'project',id:f.project.id},{source:'outcome',id:f.outcome.id}],records,{},today,now);assert.equal(plan.updates.task.length,2);assert.equal(plan.updates.task[0].completed_due_date,'2026-11-25');assert.equal(plan.updates.project[0].completed_at,now)
+assert.equal(planCalendarBatch('done',[f.items[0],f.items[0]],records,{},today).result.applied_count,1)
+for(const invalid of [{source:'task',id:randomUUID()},{source:'event',id:f.series.id,occurrence_date:'2026-12-01'},{source:'task',id:f.items[0].id,occurrence_date:'2026-11-25'}])assert.throws(()=>planCalendarBatch('done',[f.items[0],invalid],records,f.data.execution.calendar,today))
+const failed=fixture(),before=structuredClone(failed.data);await assert.rejects(memoryCalendarBatch(()=>failed.data)(user,'done',[...failed.items,{source:'task',id:randomUUID()}]));assert.deepEqual(failed.data,before,'No partial state on any failed item')
+const m=fixture();await memoryCalendarBatch(()=>m.data)(user,'done',[m.items[0]]);assert.equal(m.data.tasks[0].status,'done');assert.equal(m.data.tasks[1].status,'todo');assert.equal(m.data.finance.balance,987)
+const deletion=fixture();deletion.data.tasks[1].parent_task_id=deletion.data.tasks[0].id;deletion.data.project_team={assignees:[{user_id:user,task_id:deletion.items[0].id}]};deletion.data.calendar_attachments={a:{user_id:user,source:'task',entity_id:deletion.items[0].id}};await memoryCalendarBatch(()=>deletion.data)(user,'delete',[deletion.items[0]]);assert.equal(deletion.data.tasks.length,1);assert.equal(deletion.data.tasks[0].parent_task_id,null);assert.equal(deletion.data.project_team.assignees.length,0);assert.equal(Object.keys(deletion.data.calendar_attachments).length,0)
+function poolFor(f,fail=false){
+ const queries=[];let committed=false,rolled=false,released=false
+ const client={async query(sql,args=[]){queries.push({sql,args});if(sql==='COMMIT')committed=true;if(sql==='ROLLBACK')rolled=true;if(sql.startsWith('SELECT data#>'))return {rows:[{calendar:f.data.execution.calendar}]};const match=sql.match(/SELECT \* FROM (tasks|planner_events|projects|outcomes)/);if(match){const source={tasks:'tasks',planner_events:'events',projects:'projects',outcomes:'goals'}[match[1]];return {rows:f.data[source].filter(r=>r.user_id===args[0]&&args[1].includes(r.id))}}if(sql.startsWith('UPDATE tasks AS e')&&fail)throw Error('Injected write failure');return {rows:[]}},release(){released=true}}
+ return {connect:async()=>client,queries,get committed(){return committed},get rolled(){return rolled},get released(){return released}}
+}
+const counts=[];for(const size of [1,500]){const f=fixture(size),pool=poolFor(f);await postgresCalendarBatch(pool)(user,'done',f.items);counts.push(pool.queries.length);assert.equal(pool.queries.filter(q=>q.sql.startsWith('UPDATE tasks AS e')).length,1);assert.ok(pool.committed&&pool.released);assert.ok(pool.queries.filter(q=>q.sql.startsWith('SELECT *')).every(q=>q.sql.includes('user_id=$1')))}assert.equal(counts[0],counts[1],'Bounded SQL count, independent of selected task count')
+const broken=fixture(),pool=poolFor(broken,true);await assert.rejects(postgresCalendarBatch(pool)(user,'done',broken.items),/Injected/);assert.ok(pool.rolled&&pool.released&&!pool.committed)
+const owned=fixture(),app=Fastify();app.addHook('preHandler',async r=>{r.user={id:r.headers['test-user']||user}});registerCalendarBatch(app,memoryCalendarBatch(id=>id===user?owned.data:{tasks:[],events:[],projects:[],goals:[]}))
+try{for(const payload of [{action:'done',items:[]},{action:'wrong',items:owned.items},{action:'done',items:[{source:'task',id:'bad'}]}])assert.equal((await app.inject({method:'POST',url:'/api/calendar/batch',payload})).statusCode,400);assert.equal((await app.inject({method:'POST',url:'/api/calendar/batch',payload:{action:'done',items:owned.items},headers:{'test-user':randomUUID()}})).statusCode,404);const response=await app.inject({method:'POST',url:'/api/calendar/batch',payload:{action:'done',items:owned.items}});assert.equal(response.statusCode,200,response.body);assert.equal(response.json().applied_count,2)}finally{await app.close()}
+console.log('PASS atomic calendar batch: selected-only changes, recurring outcomes, deduplication, completion evidence, deletion cleanup, rollback, account isolation and constant SQL query count for 1/500 tasks.')

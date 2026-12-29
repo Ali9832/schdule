@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+import Fastify from 'fastify'
+import {memoryPlannerStorage,registerPlannerStorage} from '../server/planner-storage.js'
+const user=randomUUID(),other=randomUUID(),live=randomUUID(),gone=randomUUID()
+const data={tasks:[{id:live,status:'done',due_date:null}],projects:[{id:'archived',status:'paused'}],events:[],goals:[],finance:{balance:123},reading:{books:['preserve']},habits:[{logs:{'2026-11-01':true}}],execution:{calendar:{['task:'+live]:{results:{history:true}},['task:'+gone]:{done:true},'project:archived':{recurrence:{history:true}},'future-plugin:old':{preserve:true}},focus_sessions:[{preserve:true}]},calendar_attachments:{live:{user_id:user,source:'task',entity_id:live,size:3},orphan:{user_id:user,source:'task',entity_id:gone,size:5},foreign:{user_id:other,source:'event',entity_id:gone,size:7}}}
+const store=memoryPlannerStorage(()=>data),before=structuredClone(data)
+assert.deepEqual(await store.clean(user),{calendar_entries:1,attachments:1,attachment_bytes:5});assert.deepEqual(data,before,'Preview must not write anything')
+await store.afterDelete(user,'task',live);assert.deepEqual(data,before,'Unscheduling or completing a record does not authorize deleting its history')
+assert.deepEqual(await store.clean(user,true),{calendar_entries:1,attachments:1,attachment_bytes:5});assert.ok(data.execution.calendar['task:'+live]);assert.ok(data.execution.calendar['project:archived']);assert.ok(data.execution.calendar['future-plugin:old']);assert.ok(data.calendar_attachments.foreign);assert.deepEqual(data.finance,before.finance);assert.deepEqual(data.reading,before.reading);assert.deepEqual(data.habits,before.habits);assert.deepEqual(data.execution.focus_sessions,before.execution.focus_sessions)
+data.tasks=[];await store.afterDelete(user,'task',live);assert.equal(data.execution.calendar['task:'+live],undefined);assert.equal(data.calendar_attachments.live,undefined);assert.ok(data.calendar_attachments.foreign)
+const app=Fastify();let calls=0;app.addHook('preHandler',async req=>{req.user={id:user}});registerPlannerStorage(app,{clean:async(id,apply)=>{assert.equal(id,user);calls++;return {apply}}})
+try{assert.equal((await app.inject({url:'/api/storage/cleanup'})).json().apply,false);for(const payload of [{},{confirm:false},{confirm:'true'}])assert.equal((await app.inject({method:'POST',url:'/api/storage/cleanup',payload})).statusCode,400);assert.equal(calls,1);assert.equal((await app.inject({method:'POST',url:'/api/storage/cleanup',payload:{confirm:true}})).json().apply,true)}finally{await app.close()}
+console.log('PASS planner storage: read-only preview, orphan-only cleanup, preserved live/completed/archived records and histories, unknown namespace retention, owner isolation and explicit apply.')

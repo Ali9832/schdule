@@ -19,13 +19,19 @@
   let portfolioRequest=null,portfolioRevision=0;
   function drawPortfolio(data){
     const root=document.getElementById('projectsPageBody');root.className='v11-page-shell';root.replaceChildren();const board=node('div',null,'v11-portfolio');
+    function byProject(rows){
+      const map=new Map();
+      for(const row of rows){if(!map.has(row.project_id))map.set(row.project_id,[]);map.get(row.project_id).push(row);}
+      return map;
+    }
+    const taskIndex=byProject(data.tasks),memberIndex=byProject(data.members);
     for(const [phase,caption] of phases){const col=node('section',null,'v11-portfolio-col'),projects=data.projects.filter(p=>(p.lifecycle_status||'active')===phase),heading=node('div',null,'pt-heading');heading.append(node('h2',caption),node('span',toFaNum(projects.length),'v11-chip'));col.append(heading);
-      for(const project of projects){const tasks=data.tasks.filter(t=>t.project_id===project.id),done=tasks.filter(t=>t.status==='done').length,members=data.members.filter(m=>m.project_id===project.id),card=node('article',null,'v11-project-card pt-project-card');card.dataset.projectId=project.id;card.classList.toggle('is-done',project.status==='done');
+      for(const project of projects){const tasks=taskIndex.get(project.id)||[],done=tasks.filter(t=>t.status==='done').length,members=memberIndex.get(project.id)||[],card=node('article',null,'v11-project-card pt-project-card');card.dataset.projectId=project.id;card.classList.toggle('is-done',project.status==='done');
         card.onclick=event=>{if(!event.target.closest('button,input,label,select'))openV11Inspector('project',project.id);};
         const open=button(project.name,()=>openV11Inspector('project',project.id),'pt-project-title');card.append(open,node('p',project.outcome||project.description||'نتیجهٔ مورد انتظار مشخص نشده است.'),node('small',`مهلت پروژه: ${dateLabel(project.due_date)}${project.status!=='done'&&project.due_date&&project.due_date<data.today?' · گذشته':''}`),node('p',`${toFaNum(done)} از ${toFaNum(tasks.length)} کار انجام‌شده · ${toFaNum(members.length)} نفر`,'pt-muted'));
-        const progress=node('progress');progress.max=Math.max(1,tasks.length);progress.value=done;progress.setAttribute('aria-label',`${done} از ${tasks.length} کار انجام‌شده`);card.append(progress,projectActions(project,loadPortfolio));col.append(card);}
+        const progress=node('progress');progress.max=Math.max(1,tasks.length);progress.value=done;progress.setAttribute('aria-label',`${done} از ${tasks.length} کار انجام‌شده`);card.append(progress);Discovery.projectCard(card,project,tasks,members,data.today);card.append(projectActions(project,loadPortfolio));col.append(card);}
       if(!projects.length)col.append(node('p','پروژه‌ای در این مرحله نیست.','pt-muted'));board.append(col);
-    }root.append(board);
+    }root.append(board);Discovery.projectControls(root,board);
   }
   async function loadPortfolio(){if(portfolioRequest)return portfolioRequest;const root=document.getElementById('projectsPageBody');if(!root)return;const revision=portfolioRevision;portfolioRequest=(async()=>{try{const data=await apiFetch('/api/project-team');if(revision===portfolioRevision)drawPortfolio(data);}catch(error){root.replaceChildren(node('p',error.message,'record-edit-error'),button('تلاش دوباره',loadPortfolio));}})().finally(()=>{portfolioRequest=null;if(revision!==portfolioRevision)return loadPortfolio();});return portfolioRequest;}
   window.addEventListener('nova:data-changed',event=>{if(/\/api\/(?:projects|tasks|v11\/projects|v11\/tasks)/.test(event.detail.path))portfolioRevision++;});

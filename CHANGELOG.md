@@ -4,6 +4,23 @@ Version format follows Semantic Versioning: MAJOR.MINOR.PATCH.
 
 ## Unreleased
 
+## [2.14.0] - 2026-12-29
+
+Upgrade: **2.13.0 -> 2.14.0**.
+
+- Expand keyboard commands and Persian search, index project tasks and members, add portfolio filters and next actions, 28-day routine maps and finance due filters.
+
+- Add interactive activity trends, daily CSV, review summaries, period-specific drafts, searchable history and confirmed-only review saves.
+
+- Simplify Persian navigation and shared typography, add touch navigation, a month/day agenda, compact calendar tools, collapsible task details and adaptive project, routine and summary layouts.
+- Add preview-only event capture from Persian text and supported Google Calendar links. Optional Avesta image/text/public web extraction is restricted to the loopback demo and requires server-side configuration. Keep confirmation in the calendar editor.
+
+- Avoid loading the full cross-module graph for calendar/routine calls; use calendar-only metadata reads and routine metadata-only requests for create/edit forms.
+- Add owner-scoped preview/apply cleanup for orphaned calendar metadata and attachments only, plus targeted cleanup after successful physical deletion. Retain completed/archived records, active metadata, histories and unknown metadata namespaces.
+- Replace per-record legacy/canonical synchronization with bounded set-based SQL for areas, metadata, projects, goals, routines/logs, resources and meetings. Skip unchanged writes, preserve ownership and existing metadata, and remove quadratic project/task scans.
+- Submit overdue Done/Not Done/Delete as one atomic, owner-scoped batch request with set-based PostgreSQL writes and transaction rollback instead of per-item HTTP requests. Keep all selections on failure.
+- Preload Vazirmatn and B Titr before revealing the interface, with Vazirmatn as the primary font.
+
 ## [2.13.0] - 2026-11-25
 
 Upgrade: **2.12.0 -> 2.13.0**. Compatible routine period/category views, a shared Tehran clock and selected-only overdue batch review. Existing database records and reading history are preserved.

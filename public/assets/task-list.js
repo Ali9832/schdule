@@ -16,7 +16,11 @@
     const edit=text('button','ویرایش');edit.type='button';edit.setAttribute('aria-label','ویرایش '+task.title);edit.onclick=async()=>{await openV11Inspector('task',task.id);if(V11_INSPECTOR?.id===task.id&&V11_INSPECTOR?.type==='task'&&document.getElementById('v11Inspector').classList.contains('open'))document.getElementById('v11InspectorEditBtn').click()};actions.append(status,edit);head.append(main,actions);article.append(head);
     const details=document.createElement('dl');details.className='workspace-task-details';
     const fields=[['پروژه',v11ProjectName(task.project_id)],['حوزه',v11AreaName(task.area_id)],['اولویت',taskPriorityFa(task.priority)],['موعد',task.due_date?faDateLabel(task.due_date):'بدون موعد'],['موقعیت انجام کار',task.context||'تعیین نشده'],['سطح انرژی',energyFa(task.energy)],['مدت زمان',task.estimate_minutes?`${toFaNum(task.estimate_minutes)} دقیقه`:'تعیین نشده'],['در انتظار پاسخ',task.waiting_on||'موردی نیست']];
-    for(const [label,value] of fields){const group=document.createElement('div');group.append(text('dt',label),text('dd',value||'—'));details.append(group)}article.append(details);return article;
+    for(const [label,value] of fields){const group=document.createElement('div');group.append(text('dt',label),text('dd',value||'—'));details.append(group)}const more=document.createElement('details');more.className='nv-task-info';
+    more.append(text('summary','جزئیات بیشتر'));
+    const extra=document.createElement('dl');extra.className='workspace-task-details';
+    extra.append(...Array.from(details.children).slice(4));more.append(extra);
+    article.append(details,more);return article;
   }
   function render(){
     if(V11_TASK_VIEW!=='list')return oldRender();

@@ -41,7 +41,7 @@
     heading.textContent='نمای '+modes[mode]+' · '+(range.from===range.to?date(range.from):date(range.from)+' تا '+date(range.to));
     for(const b of tabButtons){const selected=b.dataset.habitView===mode;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;b.disabled=busy;}
     panel.setAttribute('aria-labelledby',id('habit-tab-'+mode));panel.setAttribute('aria-busy',String(busy));for(const control of [previous,next,today,input])control.disabled=busy;
-    panel.replaceChildren();const metrics=n('div',null,'hp-metrics');for(const [title,value]of [['روتین فعال',data.rows.length],['دفعات ثبت انجام',data.total],['روز دارای ثبت',data.active_days]]){const card=n('div');card.append(n('span',title),n('strong',number(value)));metrics.append(card);}panel.append(metrics);
+    panel.replaceChildren();const metrics=n('div',null,'hp-metrics');for(const [title,value]of [['روتین فعال',data.rows.length],['دفعات ثبت انجام',data.total],['روز دارای ثبت',data.active_days]]){const card=n('div');card.append(n('span',title),n('strong',number(value)));metrics.append(card);}panel.append(metrics);if(data.rows.length)Discovery.heat(panel,data.rows,anchor,realToday,choose);
     panel.append(n('p',range.aggregate?'هر ستون جمع ثبت‌های یک ماه است؛ برای دیدن و تغییر روزهای آن، روی ماه بزنید.':'ستون امروز سبز است. خانه‌های روزهای آینده غیرفعال‌اند.','hp-hint'));
     if(!data.rows.length){panel.append(n('p','روتین فعالی وجود ندارد؛ از دکمهٔ «افزودن عادت» استفاده کنید.','hp-empty'));return;}
     const scroll=n('div',null,'hp-scroll');scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label','جدول روتین‌ها؛ برای دیدن ستون‌های بیشتر پیمایش کنید');

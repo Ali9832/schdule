@@ -131,6 +131,7 @@
         const anchor = V1112_DATA.date || window.DateContext?.date || v1112Today(), until = new Date(anchor + 'T12:00:00Z'); until.setUTCDate(until.getUTCDate() + 14);
         const active = combined.filter(({row}) => !settled(row) && !row.settlement_id && row.status !== 'cancelled');
         const end = until.toISOString().slice(0, 10), count = active.filter(({row}) => { const due = row.due_date || row.next_due; return due >= anchor && due <= end; }).length;
+        Discovery.dues(root,combined,anchor,end,settled);
         const badge = document.getElementById('v1112DueBadge'); if (badge) badge.textContent = `${v1112Fa(active.length)} باز از ${v1112Fa(combined.length)} مورد • ${v1112Fa(count)} موعد نزدیک`;
         const metrics = document.querySelectorAll('#v1112Summary>.v1112-kpi');
         const scoped = !!window.DateContext?.scoped('finance'), scope = scoped ? 'فهرست روز انتخابی؛ شامل موارد بدون موعد' : 'تمام موارد فهرست، بدون تسویه‌شده‌ها';
